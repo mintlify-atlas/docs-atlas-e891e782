@@ -1,0 +1,105 @@
+---
+title: 'Zone comfort'
+description: 'Retrieve the current comfort status for every zone and room on campus.'
+---
+
+**Allowed roles:** ADMIN, MANAGER, VIEWER
+
+Requires `Authorization: Bearer <token>`.
+
+---
+
+## GET /v1/management/zones
+
+Returns an array of `ZoneConfort` objects, one per monitored zone on campus. Each object reflects the zone's current temperature, humidity, and computed comfort status.
+
+## Response
+
+Returns an array of zone objects.
+
+<ResponseField name="id" type="string" required>
+  Unique identifier for the zone.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Human-readable zone name (e.g., `"Aula 101"`, `"Laboratorio B"`).
+</ResponseField>
+
+<ResponseField name="status" type="string" required>
+  Current comfort status for the zone. Possible values:
+
+  | Value | Meaning |
+  |-------|---------|
+  | `OPTIMO` | Temperature and humidity are within ideal ranges. |
+  | `ACEPTABLE` | Conditions are within acceptable but not ideal bounds. |
+  | `CRITICO` | Conditions are outside safe or comfortable thresholds. |
+</ResponseField>
+
+<ResponseField name="temp" type="number" required>
+  Current temperature in °C.
+</ResponseField>
+
+<ResponseField name="humidity" type="number" required>
+  Current relative humidity as a percentage (0–100).
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL
+curl --request GET \
+  --url https://your-api-host/v1/management/zones \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+[
+  {
+    "id": "zone-101",
+    "name": "Aula 101",
+    "status": "OPTIMO",
+    "temp": 21.5,
+    "humidity": 55.0
+  },
+  {
+    "id": "zone-202",
+    "name": "Laboratorio B",
+    "status": "ACEPTABLE",
+    "temp": 25.8,
+    "humidity": 67.3
+  },
+  {
+    "id": "zone-gym",
+    "name": "Gimnasio",
+    "status": "CRITICO",
+    "temp": 31.2,
+    "humidity": 82.1
+  }
+]
+```
+
+```json 401
+{
+  "statusCode": 401,
+  "message": "Unauthorized"
+}
+```
+
+```json 403
+{
+  "statusCode": 403,
+  "message": "Forbidden"
+}
+```
+
+</ResponseExample>
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `401 Unauthorized` | The JWT is missing or invalid. |
+| `403 Forbidden` | The authenticated user's role does not have access to this endpoint. |

@@ -1,0 +1,228 @@
+---
+title: "Backend deployment"
+description: "Deploy the Green Campus NestJS API with PostgreSQL and pgAdmin using Docker Compose, for both development and production."
+keywords: ["backend", "NestJS", "Docker", "PostgreSQL", "pgAdmin", "deployment", "docker compose"]
+---
+
+This page covers everything you need to run the Green Campus backend API locally for development or build a production stack. The backend is a NestJS application backed by PostgreSQL, fully containerised with Docker Compose.
+
+## Prerequisites
+
+Install the following tools before proceeding:
+
+<Columns cols={2}>
+  <Card title="Docker Desktop" icon="docker">
+    Required to run all services. Install Docker Compose v2+ alongside Docker. [Download Docker](https://docs.docker.com/get-docker/)
+  </Card>
+  <Card title="Git" icon="git-branch">
+    Required to clone the repository. [Download Git](https://git-scm.com/downloads)
+  </Card>
+  <Card title="OpenSSL" icon="lock">
+    Required to generate a self-signed HTTPS certificate for Android emulator development. Usually pre-installed on Linux and macOS.
+  </Card>
+  <Card title="Node.js 18+" icon="node">
+    Required only if you want to run npm scripts outside Docker (tests, linting). [Download Node.js](https://nodejs.org)
+  </Card>
+</Columns>
+
+## Repository structure
+
+<Tree>
+  <Tree.Folder name="green-campus-api-main" defaultOpen>
+    <Tree.File name="dev.sh" />
+    <Tree.File name="dev.cmd" />
+    <Tree.File name="build.sh" />
+    <Tree.File name="build.cmd" />
+    <Tree.File name=".env" />
+    <Tree.File name=".env.prod" />
+    <Tree.File name="dockerfile" />
+    <Tree.File name="docker-compose.yml" />
+    <Tree.File name="docker-compose.override.yml" />
+    <Tree.Folder name="src">
+      <Tree.File name="main.ts" />
+    </Tree.Folder>
+  </Tree.Folder>
+</Tree>
+
+## Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/Cristian-263/green.git
+    cd green-campus-api-main
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Only needed if you plan to run npm scripts (tests, build) outside of Docker:
+
+    ```bash
+    npm install
+    ```
+  </Step>
+
+  <Step title="Generate an HTTPS certificate">
+    An HTTPS certificate is required when developing with an Android emulator. The Android emulator cannot reach `localhost` over plain HTTP — it needs a trusted (or explicitly allowed) HTTPS endpoint at `10.0.2.2`.
+
+    Run this command from the project root to generate a self-signed certificate valid for 365 days:
+
+    ```bash
+    openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -sha256 -days 365 -nodes
+    ```
+
+    This produces two files: `key.pem` (private key) and `cert.pem` (certificate). The NestJS app reads these at startup to serve HTTPS.
+
+    <Warning>
+      Self-signed certificates are for development only. Never use them in production. Use a CA-issued certificate or a reverse proxy (e.g. Nginx + Let's Encrypt) for production deployments.
+    </Warning>
+  </Step>
+
+  <Step title="Configure environment variables">
+    Copy the example environment file and fill in your values:
+
+    <CodeGroup>
+
+    ```bash Development
+    cp .env.example .env
+    ```
+
+    ```bash Production
+    cp .env.prod.example .env.prod
+    ```
+
+    </CodeGroup>
+
+    Open the file and set all required variables. See [environment variables](/deployment/environment) for a complete reference.
+
+    <Warning>
+      Never commit `.env` or `.env.prod` to version control. Both files contain secrets including JWT signing keys and database credentials.
+    </Warning>
+  </Step>
+</Steps>
+
+## Development
+
+Start the full development stack — NestJS app, PostgreSQL, and pgAdmin — with a single command:
+
+<CodeGroup>
+
+```bash Linux / macOS
+bash dev.sh
+```
+
+```cmd Windows
+dev.cmd
+```
+
+</CodeGroup>
+
+This uses `docker-compose.override.yml` on top of `docker-compose.yml` to apply development-specific settings such as volume mounts and watch mode.
+
+Wait until the API container logs `Application is running on: https://[::1]:3000` before making requests.
+
+<Tip>
+  Stream live logs from the API container with `docker compose logs -f app`.
+</Tip>
+
+### Services
+
+| Service | URL | Description |
+|---------|-----|-------------|
+| `app` | `https://localhost:3000` | NestJS REST API |
+| `db` | Internal (port 5432) | PostgreSQL database |
+| `pgadmin` | `http://localhost:5050` | pgAdmin web UI |
+
+### Running the API without Docker
+
+If you prefer to run the NestJS app directly on your host machine (with the database still in Docker):
+
+```bash
+npm run start:dev
+```
+
+This starts the server in watch mode — it restarts automatically when source files change.
+
+## Production
+
+Build a production Docker image and start the production stack:
+
+<CodeGroup>
+
+```bash Linux / macOS
+bash build.sh
+```
+
+```cmd Windows
+build.cmd
+```
+
+</CodeGroup>
+
+This runs `npm run build` inside the container (TypeScript compilation), then starts the compiled output with `npm run start:prod`. The production stack uses `docker-compose.yml` without the development overrides.
+
+<Note>
+  The production stack uses `.env.prod` instead of `.env`. Make sure `.env.prod` is populated before running the build script.
+</Note>
+
+## Running tests
+
+Tests run outside Docker using Node.js directly:
+
+```bash
+npm test
+```
+
+This executes the Jest test suite defined in `src/`. Make sure you have run `npm install` first.
+
+## Docker Compose services
+
+<AccordionGroup>
+  <Accordion title="app — NestJS API">
+    The main application container. Builds from the `dockerfile` in the project root and exposes port **3000**. In development, source files are mounted into the container so changes are picked up without a rebuild.
+
+    - Port: `3000` (HTTPS in development, HTTP in production unless a reverse proxy is in front)
+    - Depends on: `db`
+  </Accordion>
+
+  <Accordion title="db — PostgreSQL">
+    Runs the official PostgreSQL image. Data is persisted in a named Docker volume so it survives container restarts. The database name, user, and password are configured via the `POSTGRES_*` variables in your `.env` file.
+
+    - Port: `5432` (internal to the Docker network; not exposed to the host by default)
+    - Credentials: controlled by `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`
+  </Accordion>
+
+  <Accordion title="pgadmin — pgAdmin 4">
+    Provides a browser-based PostgreSQL management UI. Useful for inspecting tables, running queries, and verifying data during development.
+
+    - Port: `5050`
+    - Login: use `PGADMIN_DEFAULT_EMAIL` and `PGADMIN_DEFAULT_PASSWORD` from your `.env` file
+    - Connect to the database using host `db`, port `5432`, and the `DB_USER` / `DB_PASSWORD` credentials
+  </Accordion>
+</AccordionGroup>
+
+## Recommended VSCode extensions
+
+| Extension | ID | Purpose |
+|-----------|----|---------|
+| ESLint | `dbaeumer.vscode-eslint` | Required — lint TypeScript on save |
+| Better Comments | — | Colour-coded comment annotations |
+| Container Tools | — | Manage Docker containers from the sidebar |
+| Error Lens | — | Inline error and warning display |
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Environment variables" icon="sliders" href="/deployment/environment">
+    Complete reference for every variable in `.env` and `.env.prod`.
+  </Card>
+  <Card title="Mobile deployment" icon="mobile" href="/deployment/mobile">
+    Build and run the Flutter mobile app against this backend.
+  </Card>
+  <Card title="Web deployment" icon="globe" href="/deployment/web">
+    Run the Angular web app and point it at this API.
+  </Card>
+  <Card title="API reference" icon="code" href="/api/auth/login">
+    Explore all available REST endpoints.
+  </Card>
+</CardGroup>

@@ -1,0 +1,172 @@
+---
+title: "Web deployment"
+description: "Run and build the Green Campus Angular web app for development and production."
+keywords: ["Angular", "web", "deployment", "build", "frontend", "Node.js"]
+---
+
+The Green Campus web app is an Angular single-page application. It provides the same role-based dashboards as the mobile app in a browser environment. This page covers local development setup, API configuration, production builds, and how the route guards protect pages.
+
+## Prerequisites
+
+<Columns cols={2}>
+  <Card title="Node.js 18+" icon="node">
+    Required for npm and the Angular CLI. [Download Node.js](https://nodejs.org)
+  </Card>
+  <Card title="Angular CLI" icon="terminal">
+    Install globally with npm after Node.js is set up.
+  </Card>
+  <Card title="Running backend" icon="server">
+    The web app calls the Green Campus API. Make sure the backend is running before launching the app. See [backend deployment](/deployment/backend).
+  </Card>
+  <Card title="Modern browser" icon="globe">
+    Chrome, Firefox, Safari, or Edge. The app does not support Internet Explorer.
+  </Card>
+</Columns>
+
+Install the Angular CLI globally if you do not already have it:
+
+```bash
+npm install -g @angular/cli
+```
+
+Verify the installation:
+
+```bash
+ng version
+```
+
+## Install dependencies
+
+From the `web/` project root, install all npm packages:
+
+```bash
+npm install
+```
+
+## Configure the API URL
+
+Before running the app, update the API base URL to point at your backend. Open the configuration file:
+
+```
+src/app/core/config/app-config.ts
+```
+
+Set the `apiUrl` property to your running backend:
+
+```typescript src/app/core/config/app-config.ts
+export const AppConfig = {
+  // Development
+  apiUrl: 'https://localhost:3000/v1',
+
+  // Production
+  // apiUrl: 'https://api.yourcampus.edu/v1',
+};
+```
+
+<Note>
+  If your backend is serving over HTTPS with a self-signed certificate during development, your browser will block requests until you accept the certificate. Navigate to `https://localhost:3000` directly in your browser and accept the security warning, then return to the web app.
+</Note>
+
+## Development server
+
+Start the Angular development server with live reload:
+
+```bash
+ng serve
+```
+
+The app is available at `http://localhost:4200`. Angular watches for file changes and reloads the browser automatically.
+
+To specify a different port:
+
+```bash
+ng serve --port 4201
+```
+
+## Production build
+
+Compile the app for production deployment:
+
+```bash
+ng build
+```
+
+The compiled output is written to `dist/`. Deploy the contents of this directory to any static hosting service (Nginx, Apache, AWS S3, Netlify, etc.).
+
+<Tip>
+  For optimal output size, the production build runs with `--configuration production` by default, enabling ahead-of-time (AOT) compilation, tree-shaking, and minification.
+</Tip>
+
+### Serving the production build locally
+
+To test the production build before deploying:
+
+```bash
+npx http-server dist/<app-name> -p 8080
+```
+
+Replace `<app-name>` with the folder name Angular creates inside `dist/`.
+
+## App structure
+
+```
+web/src/app/
+├── app.config.ts            # Application-level providers and configuration
+├── app.routes.ts            # Top-level route definitions
+├── core/
+│   ├── config/app-config.ts # API base URL configuration
+│   └── constants/user-roles.ts
+├── data/
+│   ├── models/              # TypeScript DTOs matching API response shapes
+│   └── services/            # HTTP services (one per API resource)
+├── guards/
+│   ├── auth.guard.ts        # Redirects unauthenticated users to /login
+│   └── role.guard.ts        # Restricts routes by user role
+├── pages/                   # Page components (one folder per route)
+└── shared/components/       # Reusable UI components
+```
+
+## Route guards
+
+Two route guards protect pages in the web app.
+
+### Auth guard (`auth.guard.ts`)
+
+The auth guard checks for a valid JWT before allowing navigation to any protected route. If no token is found in storage, the user is redirected to `/login`.
+
+All routes except `/login` and `/forgot-password` are protected by this guard.
+
+### Role guard (`role.guard.ts`)
+
+The role guard restricts dashboard access based on the `role` claim in the stored JWT. Each dashboard page declares which roles are permitted:
+
+| Route | Permitted roles |
+|-------|----------------|
+| `/dashboard/technical` | `ADMIN`, `MANAGER` |
+| `/dashboard/facility-management` | `ADMIN`, `VIEWER` |
+| `/dashboard/directivo` | `ADMIN` |
+| `/notifications` | All authenticated users |
+| `/profile` | All authenticated users |
+
+If a user navigates to a route their role does not permit, the role guard redirects them to their default dashboard.
+
+<Note>
+  Role constants are defined in `src/app/core/constants/user-roles.ts`. Update this file if you add new roles to the platform.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Backend deployment" icon="server" href="/deployment/backend">
+    Set up the API the web app connects to.
+  </Card>
+  <Card title="Mobile deployment" icon="mobile" href="/deployment/mobile">
+    Build the Flutter mobile app for the same backend.
+  </Card>
+  <Card title="Authentication guide" icon="shield" href="/guides/authentication">
+    Understand login flow, JWT handling, and password recovery.
+  </Card>
+  <Card title="API reference" icon="code" href="/api/auth/login">
+    Explore the REST endpoints the web app calls.
+  </Card>
+</CardGroup>

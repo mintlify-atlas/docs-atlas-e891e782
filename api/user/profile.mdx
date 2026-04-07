@@ -1,0 +1,119 @@
+---
+title: 'Update profile'
+description: "Update the authenticated user's first name, last name, or password."
+---
+
+**Allowed roles:** DIRECTIVO, TECNICO, SERVICIOS_GENERALES
+
+Requires `Authorization: Bearer <token>`.
+
+---
+
+## PATCH /v1/user/profile
+
+Updates profile information for the currently authenticated user. The user is identified from the JWT — there is no user ID in the path.
+
+All request body fields are optional. Only the fields you include will be updated.
+
+<Note>
+  To change only the name without touching the password, omit the `password` field entirely. Sending `password: ""` (an empty string) may result in a validation error.
+</Note>
+
+<Warning>
+  The `SENSOR` role cannot access this endpoint. Attempts will return `403 Forbidden`.
+</Warning>
+
+## Request body
+
+<ParamField body="firstName" type="string">
+  Updated first name.
+</ParamField>
+
+<ParamField body="lastName" type="string">
+  Updated last name.
+</ParamField>
+
+<ParamField body="password" type="string">
+  New password. Omit this field to keep the current password. When provided, the new password replaces the existing one immediately.
+</ParamField>
+
+## Response
+
+A `200 OK` response returns the updated user object.
+
+<ResponseField name="firstName" type="string" required>
+  The user's updated first name.
+</ResponseField>
+
+<ResponseField name="lastName" type="string" required>
+  The user's updated last name.
+</ResponseField>
+
+<ResponseField name="email" type="string" required>
+  The user's email address (unchanged).
+</ResponseField>
+
+<ResponseField name="role" type="string" required>
+  The user's role. One of: `DIRECTIVO`, `TECNICO`, `SERVICIOS_GENERALES`, `SENSOR`.
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL — update name and password
+curl --request PATCH \
+  --url https://your-api-host/v1/user/profile \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "firstName": "Carlos",
+    "lastName": "Mendez",
+    "password": "N3wS3cur3P@ss!"
+  }'
+```
+
+```bash cURL — update name only
+curl --request PATCH \
+  --url https://your-api-host/v1/user/profile \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "firstName": "Carlos",
+    "lastName": "Mendez"
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{
+  "firstName": "Carlos",
+  "lastName": "Mendez",
+  "email": "carlos.mendez@campus.edu",
+  "role": "TECNICO"
+}
+```
+
+```json 401
+{
+  "statusCode": 401,
+  "message": "Unauthorized"
+}
+```
+
+```json 403
+{
+  "statusCode": 403,
+  "message": "Forbidden"
+}
+```
+
+</ResponseExample>
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `401 Unauthorized` | The JWT is missing or invalid. |
+| `403 Forbidden` | The authenticated user's role (`SENSOR`) does not have access to this endpoint. |

@@ -1,0 +1,446 @@
+---
+title: 'IoT nodes'
+description: 'CRUD operations for IoT sensor nodes and raw readings on the Green Campus platform.'
+---
+
+## Role access
+
+All node endpoints require a valid JWT in the `Authorization` header.
+
+| Role | Display name | Access |
+|------|-------------|--------|
+| ADMIN | DIRECTIVO | Full access |
+| MANAGER | TECNICO | Full access except sensor-only operations |
+| VIEWER | SERVICIOS_GENERALES | Read-only |
+| SENSOR | IoT device machine account | Create nodes and readings |
+
+<Info>
+  Include the JWT from the login response in every request: `Authorization: Bearer <token>`
+</Info>
+
+---
+
+## GET /v1/technical/nodes
+
+Returns a list of all registered IoT nodes.
+
+**Allowed roles:** ADMIN, MANAGER, VIEWER, SENSOR
+
+### Response
+
+<ResponseField name="nodeId" type="number" required>
+  Unique identifier for the node.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Human-readable name for the node.
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Sensor type string (e.g. `temperatura`, `humedad`, `calidad_aire`, `matriz_termica`).
+</ResponseField>
+
+<ResponseField name="status" type="string" required>
+  Connectivity status. One of: `ONLINE`, `STANDBY`, `OFFLINE`.
+</ResponseField>
+
+<ResponseField name="battery" type="number" required>
+  Battery level, 0–100.
+</ResponseField>
+
+<ResponseField name="location" type="string" required>
+  Physical location description.
+</ResponseField>
+
+<ResponseField name="building" type="string" required>
+  Building name where the node is installed.
+</ResponseField>
+
+<ResponseField name="floor" type="string" required>
+  Floor where the node is installed.
+</ResponseField>
+
+<ResponseField name="time" type="string" required>
+  ISO 8601 timestamp of when the node was registered.
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL
+curl --request GET \
+  --url https://your-api-host/v1/technical/nodes \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+[
+  {
+    "nodeId": 1,
+    "name": "Node A1",
+    "type": "temperatura",
+    "status": "ONLINE",
+    "battery": 87,
+    "location": "Corridor east wing",
+    "building": "Edificio A",
+    "floor": "1",
+    "time": "2026-01-15T10:00:00.000Z"
+  }
+]
+```
+
+```json 401
+{
+  "statusCode": 401,
+  "message": "Unauthorized"
+}
+```
+
+</ResponseExample>
+
+---
+
+## GET /v1/technical/nodes/:id
+
+Returns metadata for a single node by its numeric ID.
+
+**Allowed roles:** ADMIN, MANAGER, VIEWER, SENSOR
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  The unique identifier (`nodeId`) of the node.
+</ParamField>
+
+### Response
+
+Returns a single node object with the same fields as the list response.
+
+<RequestExample>
+
+```bash cURL
+curl --request GET \
+  --url https://your-api-host/v1/technical/nodes/1 \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{
+  "nodeId": 1,
+  "name": "Node A1",
+  "type": "temperatura",
+  "status": "ONLINE",
+  "battery": 87,
+  "location": "Corridor east wing",
+  "building": "Edificio A",
+  "floor": "1",
+  "time": "2026-01-15T10:00:00.000Z"
+}
+```
+
+</ResponseExample>
+
+---
+
+## POST /v1/technical/nodes
+
+Registers a new IoT node.
+
+**Allowed roles:** ADMIN, MANAGER, SENSOR
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  Human-readable name for the node. Max 50 characters.
+</ParamField>
+
+<ParamField body="type" type="string" required>
+  Sensor type string (e.g. `temperatura`, `humedad`, `calidad_aire`, `matriz_termica`). Max 50 characters.
+</ParamField>
+
+<ParamField body="status" type="string" required>
+  Initial connectivity status. Must be one of: `ONLINE`, `OFFLINE`, `STANDBY`.
+</ParamField>
+
+<ParamField body="battery" type="number">
+  Battery level 0–100. Defaults to 0 if omitted.
+</ParamField>
+
+<ParamField body="location" type="string" required>
+  Physical location description. Max 50 characters.
+</ParamField>
+
+<ParamField body="building" type="string" required>
+  Building name. Max 50 characters.
+</ParamField>
+
+<ParamField body="floor" type="string" required>
+  Floor identifier. Max 50 characters.
+</ParamField>
+
+<ParamField body="time" type="string">
+  Optional ISO 8601 timestamp to record when the node was installed. Defaults to current time.
+</ParamField>
+
+### Response
+
+Returns the created node object with the assigned `nodeId`.
+
+<RequestExample>
+
+```bash cURL
+curl --request POST \
+  --url https://your-api-host/v1/technical/nodes \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "name": "Node B3",
+    "type": "calidad_aire",
+    "status": "ONLINE",
+    "battery": 100,
+    "location": "Server room",
+    "building": "Edificio B",
+    "floor": "3"
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 201
+{
+  "nodeId": 42,
+  "name": "Node B3",
+  "type": "calidad_aire",
+  "status": "ONLINE",
+  "battery": 100,
+  "location": "Server room",
+  "building": "Edificio B",
+  "floor": "3",
+  "time": "2026-04-07T09:00:00.000Z"
+}
+```
+
+</ResponseExample>
+
+---
+
+## PATCH /v1/technical/nodes/:id
+
+Updates fields on an existing node. All body fields are optional.
+
+**Allowed roles:** ADMIN, MANAGER
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  The `nodeId` of the node to update.
+</ParamField>
+
+### Request body
+
+All fields are optional. Only the fields you include are updated.
+
+<ParamField body="name" type="string">
+  Human-readable name for the node.
+</ParamField>
+
+<ParamField body="type" type="string">
+  Sensor type string.
+</ParamField>
+
+<ParamField body="status" type="string">
+  Connectivity status. One of: `ONLINE`, `STANDBY`, `OFFLINE`.
+</ParamField>
+
+<ParamField body="battery" type="number">
+  Battery level, 0–100.
+</ParamField>
+
+<ParamField body="location" type="string">
+  Physical location description.
+</ParamField>
+
+<ParamField body="building" type="string">
+  Building name.
+</ParamField>
+
+<ParamField body="floor" type="string">
+  Floor identifier.
+</ParamField>
+
+### Response
+
+Returns the updated node object.
+
+<RequestExample>
+
+```bash cURL
+curl --request PATCH \
+  --url https://your-api-host/v1/technical/nodes/42 \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "status": "STANDBY",
+    "battery": 45
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{
+  "nodeId": 42,
+  "name": "Node B3",
+  "type": "calidad_aire",
+  "status": "STANDBY",
+  "battery": 45,
+  "location": "Server room",
+  "building": "Edificio B",
+  "floor": "3",
+  "time": "2026-04-07T09:00:00.000Z"
+}
+```
+
+</ResponseExample>
+
+---
+
+## DELETE /v1/technical/nodes/:id
+
+Deletes a node by ID.
+
+**Allowed roles:** ADMIN, MANAGER
+
+<Warning>
+  This operation is irreversible. All telemetry readings associated with the node are also removed.
+</Warning>
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  The `nodeId` of the node to delete.
+</ParamField>
+
+### Response
+
+<ResponseField name="deletedId" type="number" required>
+  The `nodeId` of the deleted node.
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL
+curl --request DELETE \
+  --url https://your-api-host/v1/technical/nodes/42 \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{
+  "deletedId": 42
+}
+```
+
+</ResponseExample>
+
+---
+
+## GET /v1/readings
+
+Returns all telemetry readings across all nodes.
+
+**Allowed roles:** ADMIN, MANAGER, VIEWER
+
+<RequestExample>
+
+```bash cURL
+curl --request GET \
+  --url https://your-api-host/v1/readings \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+[
+  {
+    "readingId": 1001,
+    "nodeId": 1,
+    "value": 22.4,
+    "time": "2026-04-07T08:30:00.000Z"
+  }
+]
+```
+
+</ResponseExample>
+
+---
+
+## POST /v1/readings
+
+Creates a new telemetry reading for a node. Typically called by IoT devices using the SENSOR account.
+
+**Allowed roles:** ADMIN, SENSOR
+
+### Request body
+
+<ParamField body="nodeId" type="number" required>
+  ID (`nodeId`) of the node submitting the reading. Must be a positive integer.
+</ParamField>
+
+<ParamField body="value" type="number" required>
+  The sensor measurement. The meaning of this value depends on the node's `type` (e.g. temperature in °C for a `temperatura` node, percentage for a `humedad` node). Supports comma-decimal format (e.g. `"18,4"` is parsed as `18.4`).
+</ParamField>
+
+<ParamField body="time" type="string">
+  Optional ISO 8601 timestamp for the reading. Defaults to the time the request is received.
+</ParamField>
+
+<Tip>
+  The `value` field accepts both dot-decimal (`22.5`) and comma-decimal (`22,5`) formats for compatibility with European IoT hardware.
+</Tip>
+
+<RequestExample>
+
+```bash cURL
+curl --request POST \
+  --url https://your-api-host/v1/readings \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "nodeId": 1,
+    "value": 23.1
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 201
+{
+  "readingId": 1002,
+  "nodeId": 1,
+  "value": 23.1,
+  "time": "2026-04-07T09:00:00.000Z"
+}
+```
+
+</ResponseExample>

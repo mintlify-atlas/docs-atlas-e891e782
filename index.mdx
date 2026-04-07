@@ -1,97 +1,58 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Welcome to Green Campus"
+description: "A smart campus platform that centralizes IoT telemetry from university buildings, providing role-based dashboards for real-time monitoring and facility management."
 ---
 
-## Setting up
+Green Campus is an integrated platform for smart university campuses. It connects IoT sensor nodes distributed across campus buildings to role-based dashboards, giving technical staff, facility managers, and executives a unified view of building conditions and infrastructure health.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get the platform running and access your first dashboard in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand how the API, mobile app, and web app fit together.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="API Reference" icon="code" href="/api/auth/login">
+    Explore REST endpoints for authentication, IoT nodes, and management data.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Deployment" icon="server" href="/deployment/backend">
+    Deploy the backend, web, and mobile apps to production.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What Green Campus does
 
-Everything you need to create world-class documentation.
+Green Campus collects telemetry from IoT nodes — temperature, humidity, CO₂, and energy sensors — and surfaces that data through purpose-built dashboards for each user role:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={3}>
+  <Card title="Technical Dashboard" icon="microchip" href="/guides/technical-dashboard">
+    Monitor sensor nodes in real time, inspect device health, and search the full device inventory.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Facility Management" icon="building" href="/guides/facility-management">
+    Track campus habitability KPIs and manage preventive maintenance tasks.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Authentication & Roles" icon="shield-halved" href="/guides/authentication">
+    Secure JWT-based login with role-differentiated navigation for every user type.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## How to get started
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Deploy the backend">
+    Clone the API repository, configure your `.env` file, and start the stack with Docker Compose. See [backend deployment](/deployment/backend).
+  </Step>
+  <Step title="Sign in">
+    Open the web or mobile app, enter your credentials, and you'll be routed to the dashboard matching your role. See [authentication](/guides/authentication).
+  </Step>
+  <Step title="Monitor your campus">
+    Explore live sensor readings on the Technical Dashboard, or review habitability KPIs and maintenance tasks in Facility Management.
+  </Step>
+  <Step title="Integrate via API">
+    Use the REST API to push sensor readings from your IoT devices or pull telemetry data into external systems. See the [API Reference](/api/auth/login).
+  </Step>
+</Steps>
+
+<Note>
+  Green Campus is under active development. Some features — including the Executive (DIRECTIVO) dashboard, notification delivery, and photo profile upload — are implemented in the UI but not yet fully connected to backend endpoints.
+</Note>

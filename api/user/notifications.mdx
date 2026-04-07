@@ -1,0 +1,275 @@
+---
+title: 'Notifications'
+description: 'List, create, update, and delete notifications for campus users.'
+---
+
+All endpoints on this page require `Authorization: Bearer <token>`.
+
+## Role access
+
+| Endpoint | ADMIN | MANAGER | SENSOR | VIEWER |
+|----------|:-----:|:-------:|:------:|:------:|
+| `GET /v1/user/notification` | ✓ | ✓ | ✓ | ✓ |
+| `POST /v1/user/notification` | ✓ | ✓ | ✓ | — |
+| `PATCH /v1/user/notification/:id` | ✓ | ✓ | ✓ | — |
+| `DELETE /v1/user/notification/:id` | ✓ | ✓ | ✓ | — |
+
+---
+
+## GET /v1/user/notification
+
+Returns a paginated list of notifications belonging to the authenticated user, matched by the email address in the JWT.
+
+### Query parameters
+
+<ParamField query="skip" type="number" default="0">
+  Number of records to skip (offset).
+</ParamField>
+
+<ParamField query="take" type="number" default="100">
+  Maximum number of notifications to return. Minimum 1, maximum 1000.
+</ParamField>
+
+### Response
+
+<ResponseField name="notificationId" type="number" required>
+  Unique identifier for the notification.
+</ResponseField>
+
+<ResponseField name="title" type="string" required>
+  Short title of the notification. Max 50 characters.
+</ResponseField>
+
+<ResponseField name="description" type="string" required>
+  Full notification body text.
+</ResponseField>
+
+<ResponseField name="email" type="string" required>
+  Email address of the recipient user.
+</ResponseField>
+
+<ResponseField name="read" type="boolean" required>
+  Whether the notification has been read.
+</ResponseField>
+
+<ResponseField name="sendEmail" type="boolean" required>
+  Whether an email was also sent to the recipient when created.
+</ResponseField>
+
+<ResponseField name="time" type="string" required>
+  ISO 8601 timestamp of when the notification was created.
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL
+curl --request GET \
+  --url 'https://your-api-host/v1/user/notification?skip=0&take=10' \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+[
+  {
+    "notificationId": 42,
+    "title": "Alerta de temperatura",
+    "description": "La temperatura en Aula 101 ha superado los 28 grados.",
+    "email": "carlos.mendez@campus.edu",
+    "read": false,
+    "sendEmail": true,
+    "time": "2026-04-07T09:15:00.000Z"
+  }
+]
+```
+
+</ResponseExample>
+
+---
+
+## POST /v1/user/notification
+
+Creates a new notification for a specified recipient.
+
+**Allowed roles:** ADMIN, MANAGER, SENSOR
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  Email address of the recipient. Must match a registered user's email.
+</ParamField>
+
+<ParamField body="title" type="string" required>
+  Short title for the notification. Max 50 characters.
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  Full notification body text.
+</ParamField>
+
+<ParamField body="sendEmail" type="boolean">
+  If `true`, also sends the notification via email. Defaults to `false`.
+</ParamField>
+
+<ParamField body="read" type="boolean">
+  Initial read status. Defaults to `false`.
+</ParamField>
+
+<ParamField body="time" type="string">
+  Optional ISO 8601 timestamp. Defaults to current time.
+</ParamField>
+
+<RequestExample>
+
+```bash cURL
+curl --request POST \
+  --url https://your-api-host/v1/user/notification \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "carlos.mendez@campus.edu",
+    "title": "Alerta de CO2",
+    "description": "Niveles de CO2 en Laboratorio B han superado 1000 ppm.",
+    "sendEmail": true
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 201
+{
+  "notificationId": 43,
+  "title": "Alerta de CO2",
+  "description": "Niveles de CO2 en Laboratorio B han superado 1000 ppm.",
+  "email": "carlos.mendez@campus.edu",
+  "read": false,
+  "sendEmail": true,
+  "time": "2026-04-07T10:30:00.000Z"
+}
+```
+
+```json 403
+{
+  "statusCode": 403,
+  "message": "Forbidden"
+}
+```
+
+</ResponseExample>
+
+---
+
+## PATCH /v1/user/notification/:id
+
+Updates an existing notification. All fields are optional.
+
+**Allowed roles:** ADMIN, MANAGER, SENSOR
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  The `notificationId` of the notification to update.
+</ParamField>
+
+### Request body
+
+<ParamField body="title" type="string">
+  Updated title.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Updated body text.
+</ParamField>
+
+<ParamField body="read" type="boolean">
+  Updated read status. Set to `true` to mark as read.
+</ParamField>
+
+<ParamField body="email" type="string">
+  Updated recipient email address.
+</ParamField>
+
+<RequestExample>
+
+```bash cURL — mark as read
+curl --request PATCH \
+  --url https://your-api-host/v1/user/notification/42 \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "read": true
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{
+  "notificationId": 42,
+  "title": "Alerta de temperatura",
+  "description": "La temperatura en Aula 101 ha superado los 28 grados.",
+  "email": "carlos.mendez@campus.edu",
+  "read": true,
+  "sendEmail": true,
+  "time": "2026-04-07T09:15:00.000Z"
+}
+```
+
+</ResponseExample>
+
+---
+
+## DELETE /v1/user/notification/:id
+
+Deletes a notification by its ID.
+
+**Allowed roles:** ADMIN, MANAGER, SENSOR
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  The `notificationId` of the notification to delete.
+</ParamField>
+
+### Response
+
+<ResponseField name="deletedId" type="number" required>
+  The `notificationId` of the deleted notification.
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL
+curl --request DELETE \
+  --url https://your-api-host/v1/user/notification/42 \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{
+  "deletedId": 42
+}
+```
+
+</ResponseExample>
+
+---
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `401 Unauthorized` | The JWT is missing or invalid. |
+| `403 Forbidden` | The authenticated user's role does not have access to this operation. |
+| `404 Not Found` | No notification exists with the specified ID. |

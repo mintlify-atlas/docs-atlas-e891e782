@@ -1,0 +1,136 @@
+---
+title: "Technical dashboard"
+description: "How to use the TECNICO dashboard — live sensor monitoring, device inventory, sensor detail pages, and device search."
+keywords: ["technical dashboard", "TECNICO", "IoT", "sensors", "device inventory", "sensor detail", "live monitoring"]
+---
+
+The technical dashboard is available to users with the **TECNICO** role. It gives you a real-time view of all IoT nodes deployed across campus — their sensor readings, connectivity status, and health metrics.
+
+## Dashboard overview
+
+When you open the dashboard, you see three main sections stacked vertically:
+
+1. **Infrastructure summary** — quick-count cards at the top of the screen
+2. **Live sensor grid** — four live metric tiles showing campus-wide averages
+3. **Device inventory** — a scrollable list of every registered IoT node
+
+The dashboard displays a **LIVE** chip with a pulsing green dot to confirm that data is being actively refreshed.
+
+## Infrastructure summary
+
+The summary cards at the top give you a snapshot of the overall platform state:
+
+| Card | What it shows |
+|------|--------------|
+| Total nodes | Total number of IoT nodes registered in the platform |
+| Nodes online | Number of nodes currently reporting an **ONLINE** status |
+| Active alerts | Number of sensor readings currently in a warning or danger state |
+
+## Live sensor grid
+
+The sensor grid shows campus-wide averages for four metrics in a 2×2 layout:
+
+<CardGroup cols={2}>
+  <Card title="Temperature" icon="thermometer">
+    Average temperature across all active nodes, measured in **°C**.
+  </Card>
+  <Card title="Humidity" icon="droplets">
+    Average relative humidity across all active nodes, measured in **%**.
+  </Card>
+  <Card title="CO₂ (air quality)" icon="wind">
+    Average CO₂ concentration across all active nodes, measured in **ppm**.
+  </Card>
+  <Card title="Energy" icon="zap">
+    Total energy consumption reported by active nodes, measured in **kWh**.
+  </Card>
+</CardGroup>
+
+### Auto-refresh and manual refresh
+
+The sensor grid refreshes automatically every **30 seconds**. You can also trigger a manual refresh at any time by pulling down on the screen (pull-to-refresh).
+
+## Device inventory
+
+Below the sensor grid is a scrollable list of all registered IoT nodes. Each row shows:
+
+| Field | Description |
+|-------|-------------|
+| Status indicator | Coloured dot: green = **ONLINE**, yellow = **STANDBY**, red = **OFFLINE** |
+| Name | The device's display name |
+| Location | The campus zone or room where the device is installed |
+| Type | The sensor type the device reports (e.g. temperature, CO₂) |
+| Battery level | Remaining battery percentage |
+
+Tap any device row to open its detail page.
+
+## Sensor detail page
+
+The sensor detail page gives you a deep view into a single device.
+
+<Steps>
+  <Step title="Navigate to a device">
+    Tap any device in the inventory list, or use device search (see below) to open the detail page for a specific node.
+  </Step>
+  <Step title="Read the gauge">
+    The page opens with an animated radial gauge showing the **current sensor reading**. The gauge arc is colour-coded to indicate the status level — see the status levels section below for thresholds.
+  </Step>
+  <Step title="Review the health panel">
+    Below the gauge is a health panel with the following fields:
+
+    | Field | Description |
+    |-------|-------------|
+    | Operational status | Whether the device is functioning normally |
+    | Connectivity | Network connectivity state |
+    | Battery | Remaining battery — red ≤ 20%, yellow ≤ 50%, green > 50% |
+    | RSSI signal | Wireless signal strength in dBm |
+    | Last seen | Timestamp of the most recent data received from the device |
+    | Uptime | How long the device has been running without a restart |
+    | Link quality | Quality score for the wireless link |
+    | Sample interval | How frequently the device sends readings |
+  </Step>
+  <Step title="Review historical charts">
+    Scroll down to see **monthly** and **annual** charts showing how the sensor value has changed over time. Use these charts to identify trends, spot anomalies, or confirm seasonal patterns.
+  </Step>
+</Steps>
+
+## Sensor status levels
+
+Each sensor reading is classified into one of five status levels based on its value relative to safe operating ranges:
+
+| Status | Colour | Meaning |
+|--------|--------|---------|
+| Low | Blue | Reading is below the normal range |
+| Normal | Green | Reading is within the optimal range |
+| Warning | Orange | Reading exceeds the warning threshold — monitor closely |
+| Danger | Red | Reading exceeds the danger threshold — action recommended |
+| Offline | Grey | No recent data received from the device |
+
+### Thresholds by sensor type
+
+| Sensor type | Unit | Optimal range | Warning above | Danger above |
+|-------------|------|--------------|---------------|--------------|
+| Temperature | °C | 18 – 26 | 33 | 48 |
+| Humidity | % | 40 – 60 | 70 | 90 |
+| Air quality (CO₂) | AQI | 0 – 100 | 150 | 300 |
+| Thermal matrix | °C | 20 – 80 | — | — |
+
+<Note>
+  The thermal matrix sensor type does not have warning or danger thresholds configured. Its optimal range is 20–80 °C with a maximum gauge value of 150 °C.
+</Note>
+
+## Device search
+
+You can look up a specific device directly by its ID without scrolling through the full inventory.
+
+<Steps>
+  <Step title="Open device search">
+    Tap the search icon in the app bar, or navigate to **Buscar dispositivo** (Device search) from the drawer menu. The route is `/device-id`.
+  </Step>
+  <Step title="Enter the device ID">
+    Type the node's identifier into the search field and confirm. The app fetches the device record and navigates to its detail page.
+  </Step>
+</Steps>
+
+<Tip>
+  Device IDs are visible in the inventory list rows and in the URL when viewing device details. Note the ID of a frequently checked device to access it quickly via search.
+</Tip>

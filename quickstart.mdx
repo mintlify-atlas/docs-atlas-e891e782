@@ -1,80 +1,214 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Get the Green Campus backend running locally and make your first authenticated API call in under ten minutes."
+keywords: ["quickstart", "setup", "docker", "backend", "flutter", "login"]
 ---
 
-## Get started in three steps
+This guide gets you from zero to a running Green Campus backend. By the end you'll have the API, PostgreSQL database, and pgAdmin running in Docker, and you'll have retrieved a JWT by logging in.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+Before you start, install the following tools:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Columns cols={3}>
+  <Card title="Docker Desktop" icon="docker">
+    Required to run the API, database, and pgAdmin. [Download Docker](https://docs.docker.com/get-docker/)
+  </Card>
+  <Card title="Flutter SDK" icon="mobile">
+    Required only if you're building the mobile app. [Install Flutter](https://docs.flutter.dev/get-started/install)
+  </Card>
+  <Card title="Node.js 18+" icon="node">
+    Required only if developing the API outside of Docker. [Download Node.js](https://nodejs.org)
+  </Card>
+</Columns>
 
-### Step 2: Deploy your changes
+## Set up the backend
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+<Steps>
+  <Step title="Clone the repository">
+    Clone the Green Campus backend and navigate into the project directory:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash
+    git clone https://github.com/Cristian-263/green.git
+    cd green
+    ```
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Configure your environment">
+    Copy the example environment file and fill in your values:
 
-### Step 3: Go live
+    ```bash
+    cp .env.example .env
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    Open `.env` in your editor. The key variables are:
+
+    ```bash .env
+    # Server
+    PORT=3000
+
+    # Authentication
+    JWT_SECRET=your-secret-key-here
+    TOKEN=your-admin-registration-token
+    SENSOR_TOKEN=your-sensor-registration-token
+    SENSOR_EMAIL=sensor@yourcampus.edu
+
+    # Email (for OTP password recovery and notifications)
+    MAIL_ADDRESS=noreply@yourcampus.edu
+    MAIL_PASSWORD=your-email-app-password
+
+    # Database (used by the API service)
+    DB_TYPE=postgres
+    DB_HOST=db
+    DB_PORT=5432
+    DB_USER=campus_user
+    DB_PASSWORD=campus_password
+    DB_DBNAME=green_campus
+    DB_LOGGING=false
+
+    # PostgreSQL container
+    POSTGRES_DB=green_campus
+    POSTGRES_USER=campus_user
+    POSTGRES_PASSWORD=campus_password
+
+    # pgAdmin
+    PGADMIN_DEFAULT_EMAIL=admin@yourcampus.edu
+    PGADMIN_DEFAULT_PASSWORD=pgadmin_password
+    ```
+
+    <Warning>
+      Never commit your `.env` file to version control. It contains secrets including your JWT signing key and database credentials.
+    </Warning>
+
+    Key variables explained:
+
+    | Variable | Purpose |
+    |----------|---------|
+    | `JWT_SECRET` | Signs and verifies all JWT tokens. Use a long random string. |
+    | `TOKEN` | Bearer token required in the `Authorization` header when registering new users (ADMIN role). |
+    | `SENSOR_TOKEN` | Bearer token used by IoT devices or SENSOR accounts to push readings. |
+    | `DB_HOST` | Must be `db` when running inside Docker Compose (the service name). Use `localhost` for local dev outside Docker. |
+    | `POSTGRES_*` | Must match the `DB_*` values — these configure the PostgreSQL container itself. |
+  </Step>
+
+  <Step title="Start the stack">
+    Run the appropriate start script for your operating system:
+
+    <CodeGroup>
+
+    ```bash Linux / macOS
+    bash dev.sh
+    ```
+
+    ```cmd Windows
+    dev.cmd
+    ```
+
+    </CodeGroup>
+
+    This starts three services via Docker Compose:
+
+    - **API** — NestJS app at `http://localhost:3000`
+    - **db** — PostgreSQL database (internal to Docker network)
+    - **pgAdmin** — Database UI at `http://localhost:5050`
+
+    Wait for the API container to print a `Application is running on: http://[::1]:3000` message before proceeding.
+
+    <Tip>
+      Run `docker compose logs -f api` to stream API logs and confirm the service is healthy.
+    </Tip>
+  </Step>
+
+  <Step title="Log in via the API">
+    Use `curl` (or any HTTP client) to authenticate and receive a JWT:
+
+    ```bash
+    curl --request POST \
+      --url http://localhost:3000/v1/auth/login \
+      --header 'Content-Type: application/json' \
+      --data '{
+        "email": "admin@yourcampus.edu",
+        "password": "yourpassword"
+      }'
+    ```
+
+    A successful response looks like this:
+
+    ```json
+    {
+      "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "email": "admin@yourcampus.edu",
+      "role": "ADMIN",
+      "firstName": "Ana",
+      "lastName": "García",
+      "profileImageUrl": null
+    }
+    ```
+
+    Copy the `jwt` value — you'll include it as `Authorization: Bearer <jwt>` in subsequent requests.
+
+    <Note>
+      If no users exist yet, you must first register an ADMIN account using the `TOKEN` from your `.env` file. See [authentication](/guides/authentication) for details.
+    </Note>
+  </Step>
+
+  <Step title="Make your first authenticated request">
+    Use the JWT to list all registered IoT nodes:
+
+    ```bash
+    curl --request GET \
+      --url http://localhost:3000/v1/technical/nodes \
+      --header 'Authorization: Bearer <your-jwt-here>'
+    ```
+
+    You'll receive an array of node objects, each with an identifier, type, status (`ONLINE`, `STANDBY`, or `OFFLINE`), and location metadata.
+  </Step>
+</Steps>
+
+## Access the mobile app
+
+<Steps>
+  <Step title="Install Flutter dependencies">
+    Navigate to the Flutter project directory and fetch packages:
+
+    ```bash
+    cd mobile
+    flutter pub get
+    ```
+  </Step>
+
+  <Step title="Set the API base URL">
+    Open the configuration file that defines the API base URL and set it to your running backend. When testing on a physical Android device, use your machine's local network IP instead of `localhost`:
+
+    ```dart
+    // Example: lib/core/constants/api_constants.dart
+    const String baseUrl = 'http://10.0.2.2:3000/v1'; // Android emulator
+    // const String baseUrl = 'http://192.168.1.x:3000/v1'; // Physical device
+    ```
+  </Step>
+
+  <Step title="Run on a device or emulator">
+    ```bash
+    flutter run
+    ```
+
+    The app opens the login screen. Enter the credentials you created via the API to sign in. The app automatically routes you to the dashboard for your assigned role.
+  </Step>
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand how the API, mobile app, and IoT nodes connect.
+  </Card>
+  <Card title="Authentication guide" icon="shield" href="/guides/authentication">
+    Learn how to register users, manage sessions, and recover passwords.
+  </Card>
+  <Card title="Technical dashboard" icon="microchip" href="/guides/technical-dashboard">
+    Explore the IoT node dashboard available to MANAGER and ADMIN roles.
+  </Card>
+  <Card title="API reference" icon="code" href="/api/auth/login">
+    Full reference for every REST endpoint.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

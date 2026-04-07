@@ -1,0 +1,157 @@
+---
+title: 'User management'
+description: 'Create and delete user accounts. Requires the static admin Bearer token.'
+---
+
+These endpoints are restricted to administrators. They require the static Bearer token configured via the `TOKEN` environment variable on the backend — **not** a JWT obtained from the login endpoint.
+
+<Warning>
+  These endpoints use a static admin token set during backend deployment. Do not use a JWT here. Contact your system administrator to obtain the `TOKEN` value.
+</Warning>
+
+```bash Authorization header
+Authorization: Bearer <TOKEN_value>
+```
+
+---
+
+## Register user
+
+### POST /v1/auth/register
+
+Creates a new user account with the specified role.
+
+#### Request body
+
+<ParamField body="email" type="string" required>
+  Email address for the new user account. Must be unique.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Initial password for the account. Must meet the [password requirements](/api/auth/reset-password#password-requirements).
+</ParamField>
+
+<ParamField body="firstName" type="string" required>
+  The user's first name.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  The user's last name.
+</ParamField>
+
+<ParamField body="role" type="string" required>
+  The user's role. Must be one of: `DIRECTIVO`, `SENSOR`, `TECNICO`, `SERVICIOS_GENERALES`.
+
+  See [role reference](#role-reference) below for a description of each role.
+</ParamField>
+
+#### Response
+
+A `201 Created` response returns the newly created user object.
+
+#### Example
+
+<RequestExample>
+
+```bash cURL
+curl --request POST \
+  --url https://your-api-host/v1/auth/register \
+  --header 'Authorization: Bearer <TOKEN_value>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "technician@campus.edu",
+    "password": "TempP@ss123!",
+    "firstName": "Carlos",
+    "lastName": "Mendez",
+    "role": "TECNICO"
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 201
+{
+  "id": 42,
+  "email": "technician@campus.edu",
+  "firstName": "Carlos",
+  "lastName": "Mendez",
+    "role": "TECNICO"
+}
+```
+
+```json 401
+{
+  "statusCode": 401,
+  "message": "Unauthorized"
+}
+```
+
+</ResponseExample>
+
+---
+
+## Delete user
+
+### DELETE /v1/auth/delete/:id
+
+Permanently deletes a user account by ID.
+
+#### Path parameters
+
+<ParamField path="id" type="number" required>
+  The numeric ID of the user to delete.
+</ParamField>
+
+#### Response
+
+A `200 OK` response returns the ID of the deleted user.
+
+<ResponseField name="deletedId" type="number" required>
+  The ID of the user that was deleted.
+</ResponseField>
+
+#### Example
+
+<RequestExample>
+
+```bash cURL
+curl --request DELETE \
+  --url https://your-api-host/v1/auth/delete/42 \
+  --header 'Authorization: Bearer <TOKEN_value>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{
+  "deletedId": 42
+}
+```
+
+```json 401
+{
+  "statusCode": 401,
+  "message": "Unauthorized"
+}
+```
+
+</ResponseExample>
+
+---
+
+## Role reference
+
+| Role value | Description |
+|------------|-------------|
+| `DIRECTIVO` | Administrative / executive access |
+| `TECNICO` | Technical IoT dashboard access |
+| `SERVICIOS_GENERALES` | Facility management dashboard access |
+| `SENSOR` | Machine account for IoT devices (data ingestion) |
+
+<Tip>
+  The `SENSOR` role is intended for IoT device accounts. These accounts authenticate using the static Bearer token strategy rather than the standard login flow.
+</Tip>

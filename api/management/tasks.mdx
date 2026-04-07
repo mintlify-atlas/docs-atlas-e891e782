@@ -1,0 +1,109 @@
+---
+title: 'Preventive tasks'
+description: 'Retrieve the list of scheduled preventive maintenance tasks with priority and urgency information.'
+---
+
+**Allowed roles:** ADMIN, MANAGER, VIEWER
+
+Requires `Authorization: Bearer <token>`.
+
+---
+
+## GET /v1/management/tasks
+
+Returns an array of `PreventiveTask` objects representing upcoming or overdue maintenance work across campus. Tasks are ordered by proximity to their due date.
+
+<Warning>
+  Tasks with `daysRemaining` less than `3` are highlighted in red in the facility management dashboard. When building integrations, treat these as requiring immediate attention.
+</Warning>
+
+## Response
+
+Returns an array of task objects.
+
+<ResponseField name="id" type="string" required>
+  Unique identifier for the task.
+</ResponseField>
+
+<ResponseField name="title" type="string" required>
+  Short description of the maintenance work to be performed (e.g., `"Revisión de sistema HVAC"`).
+</ResponseField>
+
+<ResponseField name="location" type="string" required>
+  Physical location where the task must be carried out (e.g., `"Edificio A, Planta 2"`).
+</ResponseField>
+
+<ResponseField name="daysRemaining" type="number" required>
+  Number of days until the task is due. A value of `0` means the task is due today; negative values indicate overdue tasks.
+</ResponseField>
+
+<ResponseField name="priority" type="string" required>
+  Task urgency level. Possible values:
+
+  | Value | Meaning |
+  |-------|---------|
+  | `CRITICAL` | Must be addressed immediately. Failure to act may cause safety or compliance issues. |
+  | `MEDIUM` | Should be addressed soon but is not immediately dangerous. |
+  | `LOW` | Routine maintenance that can be scheduled at convenience. |
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL
+curl --request GET \
+  --url https://your-api-host/v1/management/tasks \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+[
+  {
+    "id": "task-001",
+    "title": "Revisión de sistema HVAC",
+    "location": "Edificio A, Planta 2",
+    "daysRemaining": 1,
+    "priority": "CRITICAL"
+  },
+  {
+    "id": "task-002",
+    "title": "Calibración de sensores CO₂",
+    "location": "Laboratorio B",
+    "daysRemaining": 5,
+    "priority": "MEDIUM"
+  },
+  {
+    "id": "task-003",
+    "title": "Limpieza de filtros de ventilación",
+    "location": "Gimnasio",
+    "daysRemaining": 14,
+    "priority": "LOW"
+  }
+]
+```
+
+```json 401
+{
+  "statusCode": 401,
+  "message": "Unauthorized"
+}
+```
+
+```json 403
+{
+  "statusCode": 403,
+  "message": "Forbidden"
+}
+```
+
+</ResponseExample>
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `401 Unauthorized` | The JWT is missing or invalid. |
+| `403 Forbidden` | The authenticated user's role does not have access to this endpoint. |

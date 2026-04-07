@@ -1,0 +1,103 @@
+---
+title: "Authentication"
+description: "How to sign in, recover your password, and sign out of the Green Campus app."
+keywords: ["login", "sign in", "password", "OTP", "forgot password", "logout", "session"]
+---
+
+Green Campus uses email and password authentication. When you sign in, the app identifies your role and takes you directly to the dashboard you need — no manual navigation required.
+
+## Signing in
+
+<Steps>
+  <Step title="Open the app">
+    Launch the Green Campus app on your mobile device or open the web app in your browser. You land on the **Login** screen automatically.
+  </Step>
+  <Step title="Enter your credentials">
+    Type your university email address in the **Email** field and your password in the **Password** field.
+  </Step>
+  <Step title="Tap Sign in">
+    Tap **Ingresar** (or **Sign in**). The app verifies your credentials with the server.
+
+    If the credentials are correct, the app stores your session securely and redirects you to the dashboard for your role:
+
+    | Role | Dashboard |
+    |------|-----------|
+    | TECNICO | Technical IoT dashboard |
+    | SERVICIOS\_GENERALES | Facility management dashboard |
+    | DIRECTIVO / ADMIN | Executive dashboard (coming soon) |
+  </Step>
+</Steps>
+
+<Warning>
+  If you see an SSL certificate error during development, your device does not trust the self-signed certificate on the development server. Contact your administrator to install the certificate on your device or to provide a properly signed API URL.
+</Warning>
+
+## Password requirements
+
+When setting or updating your password, it must meet all of the following rules:
+
+- At least **8 characters** long
+- Contains at least one **uppercase letter** (A–Z)
+- Contains at least one **digit** (0–9)
+- Contains at least one **special character** from the set: `!`, `@`, `#`, `$`, `%`, `^`, `&`, `*`
+
+Passwords that do not meet these requirements are rejected with a validation error before the request is sent.
+
+## Forgot password
+
+If you have forgotten your password, you can reset it using a one-time code (OTP) sent to your email. The process has two steps.
+
+### Step 1 — Request a reset code
+
+<Steps>
+  <Step title="Tap Forgot password">
+    On the login screen, tap **¿Olvidaste tu contraseña?** (Forgot your password?). The app navigates to the password recovery screen.
+  </Step>
+  <Step title="Enter your email">
+    Type the email address associated with your account and tap **Enviar código** (Send code).
+  </Step>
+  <Step title="Check your inbox">
+    The server sends a 6-digit OTP to your email address. Check your inbox — the message arrives within a few seconds.
+  </Step>
+</Steps>
+
+### Step 2 — Enter the code and set a new password
+
+<Steps>
+  <Step title="Enter the OTP">
+    On the next screen, type the 6-digit code from your email into the **Código OTP** field.
+  </Step>
+  <Step title="Set your new password">
+    Enter your new password in the **Nueva contraseña** field and confirm it in the **Confirmar contraseña** field. The new password must meet the password requirements above.
+  </Step>
+  <Step title="Tap Reset password">
+    Tap **Restablecer contraseña** (Reset password). If the code is valid and the passwords match, your password is updated and the app returns you to the login screen.
+  </Step>
+</Steps>
+
+<Note>
+  The OTP code expires if unused. If you did not receive a code or it expired, wait for the 60-second resend timer to complete and tap **Reenviar código** (Resend code) to request a new one.
+</Note>
+
+## Signing out
+
+<Steps>
+  <Step title="Open the navigation drawer">
+    Tap the menu icon (or swipe from the left edge on mobile) to open the side drawer.
+  </Step>
+  <Step title="Tap Cerrar sesión">
+    At the bottom of the drawer, tap **Cerrar sesión** (Sign out).
+  </Step>
+  <Step title="Confirm">
+    The app ends your session on the server, clears all local session data, and returns you to the login screen. Your navigation history is cleared — pressing the back button will not return to your previous dashboard.
+  </Step>
+</Steps>
+
+## Session persistence
+
+Your session stays active between app restarts. When you reopen the app, it reads the stored session and takes you directly to your dashboard without asking you to log in again.
+
+Sessions are cleared when you:
+
+- Explicitly sign out using **Cerrar sesión**
+- Your JWT token expires (contact your administrator if this happens unexpectedly)

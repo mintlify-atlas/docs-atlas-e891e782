@@ -1,0 +1,188 @@
+---
+title: 'Node time-on'
+description: 'Query monthly and annual active-time metrics for IoT sensor nodes by type.'
+---
+
+The time-on endpoints return how long nodes of a given sensor type were active (not `OFFLINE`) over a given period. Use these metrics to track uptime, plan maintenance, and audit energy consumption by sensor category.
+
+**Allowed roles:** ADMIN, MANAGER, VIEWER
+
+All endpoints on this page require `Authorization: Bearer <token>`.
+
+---
+
+## GET /v1/technical/nodes/:type/time-on/monthly
+
+Returns the total active time for all nodes of a given sensor type within a specific month.
+
+### Path parameters
+
+<ParamField path="type" type="string" required>
+  Sensor type to query. One of: `temperatura`, `humedad`, `calidad_aire`, `matriz_termica`.
+</ParamField>
+
+### Query parameters
+
+<ParamField query="year" type="number" required>
+  Four-digit year (e.g., `2026`).
+</ParamField>
+
+<ParamField query="month" type="number" required placeholder="1–12">
+  Month number, 1 (January) through 12 (December).
+</ParamField>
+
+### Response
+
+Returns an array of daily active-time entries for the requested month.
+
+<ResponseField name="date" type="string" required>
+  Date in `YYYY-MM-DD` format.
+</ResponseField>
+
+<ResponseField name="activeMinutes" type="number" required>
+  Total minutes all nodes of the given type were active on that day.
+</ResponseField>
+
+<ResponseField name="nodeCount" type="number" required>
+  Number of nodes of the given type that reported data on that day.
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL
+curl --request GET \
+  --url 'https://your-api-host/v1/technical/nodes/temperatura/time-on/monthly?year=2026&month=4' \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+[
+  {
+    "date": "2026-04-01",
+    "activeMinutes": 2880,
+    "nodeCount": 4
+  },
+  {
+    "date": "2026-04-02",
+    "activeMinutes": 2760,
+    "nodeCount": 4
+  },
+  {
+    "date": "2026-04-03",
+    "activeMinutes": 2880,
+    "nodeCount": 4
+  }
+]
+```
+
+```json 400
+{
+  "statusCode": 400,
+  "message": "Invalid sensor type"
+}
+```
+
+```json 401
+{
+  "statusCode": 401,
+  "message": "Unauthorized"
+}
+```
+
+</ResponseExample>
+
+---
+
+## GET /v1/technical/nodes/:type/time-on/annual
+
+Returns the total active time for all nodes of a given sensor type across a full year, aggregated by month.
+
+### Path parameters
+
+<ParamField path="type" type="string" required>
+  Sensor type to query. One of: `temperatura`, `humedad`, `calidad_aire`, `matriz_termica`.
+</ParamField>
+
+### Query parameters
+
+<ParamField query="year" type="number" required>
+  Four-digit year (e.g., `2026`).
+</ParamField>
+
+### Response
+
+Returns an array of monthly active-time entries for the requested year.
+
+<ResponseField name="month" type="number" required>
+  Month number, 1–12.
+</ResponseField>
+
+<ResponseField name="activeMinutes" type="number" required>
+  Total minutes all nodes of the given type were active during that month.
+</ResponseField>
+
+<ResponseField name="nodeCount" type="number" required>
+  Number of nodes of the given type that reported data during that month.
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL
+curl --request GET \
+  --url 'https://your-api-host/v1/technical/nodes/humedad/time-on/annual?year=2026' \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+[
+  {
+    "month": 1,
+    "activeMinutes": 86400,
+    "nodeCount": 3
+  },
+  {
+    "month": 2,
+    "activeMinutes": 78120,
+    "nodeCount": 3
+  },
+  {
+    "month": 3,
+    "activeMinutes": 88560,
+    "nodeCount": 3
+  }
+]
+```
+
+```json 400
+{
+  "statusCode": 400,
+  "message": "Invalid sensor type"
+}
+```
+
+</ResponseExample>
+
+---
+
+## Sensor type reference
+
+<Tip>
+  The `type` path parameter must match one of the registered sensor type values exactly.
+</Tip>
+
+| Type | Sensor category |
+|---|---|
+| `temperatura` | Temperature sensors |
+| `humedad` | Humidity sensors |
+| `calidad_aire` | Air quality (CO₂/AQI) sensors |
+| `matriz_termica` | Thermal matrix sensors |
+
+Node `status` is one of `ONLINE`, `STANDBY`, or `OFFLINE`. A node is counted as active when its status is `ONLINE` or `STANDBY`.

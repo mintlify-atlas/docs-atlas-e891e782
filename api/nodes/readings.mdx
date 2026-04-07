@@ -1,0 +1,186 @@
+---
+title: 'Node readings'
+description: 'Retrieve paginated, monthly, and annual telemetry readings for IoT nodes.'
+---
+
+**Allowed roles:** ADMIN, MANAGER, VIEWER
+
+All endpoints on this page require `Authorization: Bearer <token>`.
+
+---
+
+## GET /v1/technical/nodes/:id/readings
+
+Returns paginated telemetry readings for a specific node.
+
+### Path parameters
+
+<ParamField path="id" type="number" required>
+  The `nodeId` of the node.
+</ParamField>
+
+### Query parameters
+
+<ParamField query="skip" type="number" default="0">
+  Number of records to skip (offset). Use with `take` for pagination.
+</ParamField>
+
+<ParamField query="take" type="number" default="100">
+  Maximum number of records to return. Minimum 1, maximum 1000.
+</ParamField>
+
+### Response
+
+Returns an array of reading objects.
+
+<ResponseField name="readingId" type="number" required>
+  Unique identifier for the reading.
+</ResponseField>
+
+<ResponseField name="nodeId" type="number" required>
+  ID of the node that produced the reading.
+</ResponseField>
+
+<ResponseField name="value" type="number" required>
+  The sensor measurement. The unit depends on the node's `type` — for example, °C for a `temperatura` node or % for a `humedad` node.
+</ResponseField>
+
+<ResponseField name="time" type="string" required>
+  ISO 8601 timestamp of when the reading was recorded.
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL
+curl --request GET \
+  --url 'https://your-api-host/v1/technical/nodes/1/readings?skip=0&take=20' \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+[
+  {
+    "readingId": 1001,
+    "nodeId": 1,
+    "value": 22.4,
+    "time": "2026-04-07T08:30:00.000Z"
+  },
+  {
+    "readingId": 1002,
+    "nodeId": 1,
+    "value": 23.1,
+    "time": "2026-04-07T09:00:00.000Z"
+  }
+]
+```
+
+</ResponseExample>
+
+---
+
+## GET /v1/technical/nodes/:identifier/readings/monthly
+
+Returns aggregated readings for a given month.
+
+<Note>
+  The `:identifier` path parameter has dual behavior depending on its value:
+
+  - **Numeric** (e.g., `1`) — returns monthly readings for that specific node ID.
+  - **String** (e.g., `temperatura`) — aggregates monthly readings across **all nodes** of that sensor type.
+
+  Use the string form when you need a campus-wide or building-wide summary for a sensor category.
+</Note>
+
+### Path parameters
+
+<ParamField path="identifier" type="number | string" required>
+  Either a numeric node ID or a sensor type string (e.g. `temperatura`, `humedad`, `calidad_aire`, `matriz_termica`).
+</ParamField>
+
+### Query parameters
+
+<ParamField query="year" type="number" required>
+  Four-digit year. Minimum value: `2025`.
+</ParamField>
+
+<ParamField query="month" type="number" required>
+  Month number, 1 (January) through 12 (December).
+</ParamField>
+
+<RequestExample>
+
+```bash by node ID
+curl --request GET \
+  --url 'https://your-api-host/v1/technical/nodes/1/readings/monthly?year=2026&month=4' \
+  --header 'Authorization: Bearer <token>'
+```
+
+```bash by sensor type
+curl --request GET \
+  --url 'https://your-api-host/v1/technical/nodes/temperatura/readings/monthly?year=2026&month=4' \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+---
+
+## GET /v1/technical/nodes/:identifier/readings/annual
+
+Returns aggregated readings for an entire year.
+
+<Note>
+  The `:identifier` path parameter has the same dual behavior as the monthly endpoint:
+
+  - **Numeric** (e.g., `1`) — returns annual readings for that specific node ID.
+  - **String** (e.g., `calidad_aire`) — aggregates annual readings across **all nodes** of that sensor type.
+</Note>
+
+### Path parameters
+
+<ParamField path="identifier" type="number | string" required>
+  Either a numeric node ID or a sensor type string.
+</ParamField>
+
+### Query parameters
+
+<ParamField query="year" type="number" required>
+  Four-digit year. Minimum value: `2025`.
+</ParamField>
+
+<RequestExample>
+
+```bash by node ID
+curl --request GET \
+  --url 'https://your-api-host/v1/technical/nodes/1/readings/annual?year=2026' \
+  --header 'Authorization: Bearer <token>'
+```
+
+```bash by sensor type
+curl --request GET \
+  --url 'https://your-api-host/v1/technical/nodes/calidad_aire/readings/annual?year=2026' \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+---
+
+## Sensor type reference
+
+When using the string form of `:identifier`, pass the sensor type string exactly as stored in the node's `type` field:
+
+| Type string | Sensor category | Unit |
+|---|---|---|
+| `temperatura` | Temperature | °C |
+| `humedad` | Humidity | % |
+| `calidad_aire` | Air quality / CO₂ | ppm / AQI |
+| `matriz_termica` | Thermal matrix | °C |
+
+<Tip>
+  These type strings are free-form in the database. Use the exact value stored in the node's `type` field — retrieve it first with `GET /v1/technical/nodes` if unsure.
+</Tip>

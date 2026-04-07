@@ -1,0 +1,110 @@
+---
+title: "Environment variables"
+description: "Complete reference for all environment variables used by the Green Campus backend, including the .env and .env.prod files."
+keywords: ["environment variables", "configuration", ".env", "secrets", "database", "pgAdmin", "JWT"]
+---
+
+This page documents every environment variable used by the Green Campus backend. Variables are read from `.env` for development and `.env.prod` for production. Both files follow the same structure — copy the appropriate example file and fill in your values before starting the stack.
+
+<Warning>
+  Never commit `.env` or `.env.prod` to version control. These files contain secrets including your JWT signing key, database credentials, and email passwords. Add both files to `.gitignore` and keep them out of any shared or public repository.
+</Warning>
+
+## App configuration
+
+Variables that control the API server, authentication, and notification behaviour.
+
+| Variable | Required | Default / Example | Description |
+|----------|----------|-------------------|-------------|
+| `PORT` | Yes | `3000` | Port the NestJS HTTP(S) server listens on. |
+| `TOKEN` | Yes | *(no default)* | Bearer token required in the `Authorization` header when registering new users via the admin registration endpoint. Use a long random string. |
+| `SENSOR_TOKEN` | Yes | *(no default)* | Bearer token used by IoT devices and SENSOR accounts to authenticate data ingestion requests. |
+| `SENSOR_EMAIL` | Yes | `sensor@yourcampus.edu` | Email address associated with SENSOR machine accounts. Used when sending sensor-related notifications. |
+| `JWT_SECRET` | Yes | *(no default)* | Secret used to sign and verify all JWT tokens. Use a cryptographically random string of at least 32 characters. |
+| `MAIL_ADDRESS` | Yes | `noreply@yourcampus.edu` | Email address notifications are sent from. Must be a valid address on the configured mail provider. |
+| `MAIL_PASSWORD` | Yes | *(no default)* | Password or app-specific password for the `MAIL_ADDRESS` account. For Gmail, generate an app password in your Google account security settings. |
+
+<Tip>
+  Generate a strong `JWT_SECRET` and `TOKEN` using: `openssl rand -hex 32`
+</Tip>
+
+## Database
+
+Variables that configure the NestJS TypeORM connection to PostgreSQL. `DB_HOST` must be set to `db` (the Docker Compose service name) when running inside Docker. Use `localhost` only if the NestJS app runs outside Docker.
+
+| Variable | Required | Default / Example | Description |
+|----------|----------|-------------------|-------------|
+| `DB_TYPE` | Yes | `postgres` | Database type. Currently only `postgres` is supported. |
+| `DB_HOST` | Yes | `db` | Hostname of the database server. Use `db` inside Docker Compose, `localhost` outside. |
+| `DB_PORT` | Yes | `5432` | PostgreSQL port. |
+| `DB_USER` | Yes | `campus_user` | Database user for the TypeORM connection. Must match `POSTGRES_USER`. |
+| `DB_PASSWORD` | Yes | *(no default)* | Password for `DB_USER`. Must match `POSTGRES_PASSWORD`. |
+| `DB_DBNAME` | Yes | `green_campus` | Name of the database to connect to. Must match `POSTGRES_DB`. |
+| `DB_LOGGING` | No | `false` | Set to `true` to log all TypeORM SQL queries to the console. Useful for debugging. Disable in production to avoid verbose output. |
+
+## Docker / PostgreSQL container
+
+These variables configure the PostgreSQL Docker container itself. They are read by the official `postgres` Docker image on first startup to initialise the database.
+
+<Note>
+  `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` must exactly match `DB_DBNAME`, `DB_USER`, and `DB_PASSWORD` respectively. If they differ, the NestJS app will fail to connect to the database when the stack starts.
+</Note>
+
+| Variable | Required | Default / Example | Description |
+|----------|----------|-------------------|-------------|
+| `POSTGRES_DB` | Yes | `green_campus` | Name of the database to create inside the PostgreSQL container. Must match `DB_DBNAME`. |
+| `POSTGRES_USER` | Yes | `campus_user` | PostgreSQL user created for the database. Must match `DB_USER`. |
+| `POSTGRES_PASSWORD` | Yes | *(no default)* | Password for `POSTGRES_USER`. Must match `DB_PASSWORD`. |
+
+## pgAdmin
+
+Variables for the pgAdmin 4 web UI container. pgAdmin is included in the Docker Compose stack for development convenience.
+
+| Variable | Required | Default / Example | Description |
+|----------|----------|-------------------|-------------|
+| `PGADMIN_DEFAULT_EMAIL` | Yes | `admin@yourcampus.edu` | Email address used to log in to the pgAdmin UI at `http://localhost:5050`. Must be a valid email format. |
+| `PGADMIN_DEFAULT_PASSWORD` | Yes | *(no default)* | Password for the pgAdmin account. Set a strong password even in development. |
+
+## Complete example
+
+A complete `.env` file with placeholder values:
+
+```bash .env
+# App configuration
+PORT=3000
+TOKEN=replace-with-a-random-string
+SENSOR_TOKEN=replace-with-another-random-string
+SENSOR_EMAIL=sensor@yourcampus.edu
+JWT_SECRET=replace-with-a-32-char-random-string
+MAIL_ADDRESS=noreply@yourcampus.edu
+MAIL_PASSWORD=your-email-app-password
+
+# Database (TypeORM connection)
+DB_TYPE=postgres
+DB_HOST=db
+DB_PORT=5432
+DB_USER=campus_user
+DB_PASSWORD=campus_password
+DB_DBNAME=green_campus
+DB_LOGGING=false
+
+# PostgreSQL container (must match DB_* above)
+POSTGRES_DB=green_campus
+POSTGRES_USER=campus_user
+POSTGRES_PASSWORD=campus_password
+
+# pgAdmin
+PGADMIN_DEFAULT_EMAIL=admin@yourcampus.edu
+PGADMIN_DEFAULT_PASSWORD=pgadmin_password
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Backend deployment" icon="server" href="/deployment/backend">
+    Use these variables to start the Docker Compose stack.
+  </Card>
+  <Card title="Mobile deployment" icon="mobile" href="/deployment/mobile">
+    Configure the Flutter app to connect to your running backend.
+  </Card>
+</CardGroup>

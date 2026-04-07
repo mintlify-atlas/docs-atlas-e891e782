@@ -1,0 +1,183 @@
+---
+title: "Mobile deployment"
+description: "Build and run the Green Campus Flutter app on Android and iOS emulators and devices."
+keywords: ["Flutter", "mobile", "Android", "iOS", "deployment", "APK", "build"]
+---
+
+The Green Campus mobile app is built with Flutter and targets both Android and iOS. This page covers how to install dependencies, configure the API connection, run the app on a device or emulator, and produce release builds.
+
+## Prerequisites
+
+<Columns cols={2}>
+  <Card title="Flutter SDK ^3.10.7" icon="mobile">
+    Install the Flutter SDK and add it to your PATH. [Install Flutter](https://docs.flutter.dev/get-started/install)
+  </Card>
+  <Card title="Android Studio" icon="android">
+    Required for Android development. Provides the emulator, Android SDK, and build tools. [Download Android Studio](https://developer.android.com/studio)
+  </Card>
+  <Card title="Xcode (macOS only)" icon="apple">
+    Required for iOS builds. Install from the Mac App Store and accept the license agreement.
+  </Card>
+  <Card title="Running backend" icon="server">
+    The mobile app connects to the Green Campus API. Make sure the backend is running before launching the app. See [backend deployment](/deployment/backend).
+  </Card>
+</Columns>
+
+Verify your Flutter installation before continuing:
+
+```bash
+flutter doctor
+```
+
+Resolve any issues reported by `flutter doctor` before proceeding.
+
+## Install dependencies
+
+From the Flutter project root, fetch all pub packages:
+
+```bash
+flutter pub get
+```
+
+This installs all dependencies listed in `pubspec.yaml`, including:
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `http` | `^1.1.0` | HTTP client for API requests |
+| `flutter_secure_storage` | `^9.0.0` | Secure JWT token storage |
+| `fl_chart` | `^1.1.1` | Charts and data visualisation |
+
+## Configure the API URL
+
+Before running the app, set the backend URL in the app configuration file:
+
+```
+lib/core/config/app_config.dart
+```
+
+Open the file and update the `apiUrl` value to point at your running backend:
+
+```dart lib/core/config/app_config.dart
+class AppConfig {
+  // Development (Android emulator — routes to host machine localhost)
+  static const String apiUrl = 'https://10.0.2.2:3000/v1';
+
+  // Development (physical device — use your machine's LAN IP)
+  // static const String apiUrl = 'https://192.168.1.x:3000/v1';
+
+  // Production
+  // static const String apiUrl = 'https://api.yourcampus.edu/v1';
+}
+```
+
+<Note>
+  Android emulators map `10.0.2.2` to the host machine's localhost. If you're running the backend on your development machine, use `10.0.2.2:3000` in the emulator. On a physical Android device, use your machine's LAN IP address instead.
+</Note>
+
+## Run on a device or emulator
+
+<Steps>
+  <Step title="Start a device or emulator">
+    Launch an Android emulator from Android Studio (AVD Manager), connect a physical device via USB with developer mode enabled, or start an iOS Simulator from Xcode.
+
+    Verify Flutter can see the device:
+
+    ```bash
+    flutter devices
+    ```
+  </Step>
+
+  <Step title="Run the app">
+    ```bash
+    flutter run
+    ```
+
+    Flutter compiles the app and installs it on the selected device. The app opens on the login screen. Use credentials you have already registered via the backend API.
+
+    <Tip>
+      If multiple devices are connected, select one explicitly: `flutter run -d <device-id>`
+    </Tip>
+  </Step>
+</Steps>
+
+## Build for release
+
+### Android
+
+Produce a release APK:
+
+```bash
+flutter build apk
+```
+
+The output APK is written to `build/app/outputs/flutter-apk/app-release.apk`. You can install it directly on an Android device or distribute it via your internal channel.
+
+<Note>
+  For Play Store submission, build an App Bundle instead: `flutter build appbundle`
+</Note>
+
+### iOS
+
+Build for iOS (requires macOS with Xcode installed):
+
+```bash
+flutter build ios
+```
+
+Open the generated Xcode workspace (`ios/Runner.xcworkspace`) to archive and distribute through TestFlight or the App Store.
+
+<Note>
+  iOS builds require an Apple Developer account and valid provisioning profiles configured in Xcode. The `flutter build ios` command produces a build that must be signed and archived from Xcode before it can be distributed.
+</Note>
+
+## Running tests
+
+The test suite covers email and password validation logic:
+
+```bash
+flutter test
+```
+
+Test files:
+
+- `test/email_validator_test.dart` — email format validation
+- `test/password_validator.dart` — password strength rules
+
+## Continuous integration
+
+A GitHub Actions workflow runs tests automatically on every push and pull request:
+
+```
+.github/workflows/ci.yml
+```
+
+The CI pipeline runs `flutter pub get` and `flutter test` against the main branch. Check the Actions tab in the repository to see build status.
+
+## SSL certificate handling
+
+<Warning>
+  The app disables SSL certificate validation for `10.0.2.2` and `localhost` in development mode to allow connections to the self-signed certificate generated for the backend. **This bypass must be removed before building for production.** Shipping a production app that skips certificate validation exposes users to man-in-the-middle attacks.
+</Warning>
+
+Before producing a production build:
+
+1. Replace the self-signed backend certificate with a CA-issued certificate.
+2. Remove or disable the certificate validation bypass in the HTTP client configuration.
+3. Set `apiUrl` in `app_config.dart` to your production HTTPS endpoint.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Backend deployment" icon="server" href="/deployment/backend">
+    Set up the API the mobile app connects to.
+  </Card>
+  <Card title="Environment variables" icon="sliders" href="/deployment/environment">
+    Configure backend environment variables including tokens the app relies on.
+  </Card>
+  <Card title="Authentication guide" icon="shield" href="/guides/authentication">
+    Understand how login, JWT storage, and password recovery work.
+  </Card>
+  <Card title="API reference" icon="code" href="/api/auth/login">
+    Explore the REST endpoints the mobile app calls.
+  </Card>
+</CardGroup>

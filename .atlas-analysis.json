@@ -1,0 +1,112 @@
+{
+  "projectType": "saas",
+  "projectName": "Green Campus",
+  "projectDescription": "A smart campus platform that centralizes IoT telemetry from university buildings, providing role-based dashboards for technical monitoring, facility management, and executive oversight.",
+  "theme": "palm",
+  "primaryColor": "#22C55E",
+  "lightColor": "#DCFCE7",
+  "darkColor": "#16A34A",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "User Guides",
+            "pages": [
+              "guides/authentication",
+              "guides/technical-dashboard",
+              "guides/facility-management",
+              "guides/profile"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/backend",
+              "deployment/mobile",
+              "deployment/web",
+              "deployment/environment"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": [
+              "api/auth/login",
+              "api/auth/forgot-password",
+              "api/auth/reset-password",
+              "api/auth/register"
+            ]
+          },
+          {
+            "group": "IoT Nodes",
+            "pages": [
+              "api/nodes/overview",
+              "api/nodes/readings",
+              "api/nodes/time-on"
+            ]
+          },
+          {
+            "group": "Management & Users",
+            "pages": [
+              "api/management/habitability",
+              "api/management/zones",
+              "api/management/tasks",
+              "api/user/profile",
+              "api/user/notifications"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Role-based dashboards: TECNICO, SERVICIOS_GENERALES, and DIRECTIVO views",
+    "Real-time IoT sensor monitoring with 30-second auto-refresh",
+    "Interactive radial gauge with animated needle for sensor values",
+    "Device inventory with searchable list and detail view",
+    "Facility management KPIs: habitability stats and preventive maintenance tasks",
+    "Secure JWT authentication with FlutterSecureStorage persistence",
+    "OTP-based password recovery flow",
+    "Cross-platform: Angular web app + Flutter mobile (Android/iOS)",
+    "NestJS REST API with PostgreSQL, Docker Compose deployment",
+    "Monthly and annual historical charts per sensor node"
+  ],
+  "publicApiSurface": [
+    "POST /v1/auth/login",
+    "POST /v1/auth/forgot-password",
+    "POST /v1/auth/reset-password",
+    "POST /v1/auth/register (ADMIN only)",
+    "DELETE /v1/auth/delete/:id (ADMIN only)",
+    "GET /v1/technical/nodes",
+    "GET /v1/technical/nodes/:id",
+    "GET /v1/technical/nodes/:id/readings",
+    "GET /v1/technical/nodes/:identifier/readings/monthly",
+    "GET /v1/technical/nodes/:identifier/readings/annual",
+    "GET /v1/technical/nodes/:type/time-on/monthly",
+    "GET /v1/technical/nodes/:type/time-on/annual",
+    "POST /v1/technical/nodes",
+    "PATCH /v1/technical/nodes/:id",
+    "DELETE /v1/technical/nodes/:id",
+    "GET /v1/readings",
+    "POST /v1/readings",
+    "GET /v1/user/notification",
+    "POST /v1/user/notification",
+    "PATCH /v1/user/notification/:id",
+    "DELETE /v1/user/notification/:id",
+    "PATCH /v1/user/profile"
+  ]
+}

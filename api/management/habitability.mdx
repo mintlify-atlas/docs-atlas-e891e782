@@ -1,0 +1,75 @@
+---
+title: 'Habitability stats'
+description: 'Retrieve campus-wide average environmental KPIs: temperature, humidity, and CO₂.'
+---
+
+**Allowed roles:** ADMIN, MANAGER, VIEWER
+
+Requires `Authorization: Bearer <token>`.
+
+---
+
+## GET /v1/management/habitability
+
+Returns a single object with campus-wide average values for the three core environmental metrics. The data is computed from all active IoT nodes across campus at the time of the request.
+
+<Tip>
+  The facility management dashboard polls this endpoint every 30 seconds to keep KPI cards up to date. If you are building a similar interface, use an interval-based fetch rather than a WebSocket connection.
+</Tip>
+
+## Response
+
+<ResponseField name="averageTemp" type="number" required>
+  Campus-wide average temperature in °C.
+</ResponseField>
+
+<ResponseField name="averageHumidity" type="number" required>
+  Campus-wide average relative humidity as a percentage (0–100).
+</ResponseField>
+
+<ResponseField name="averageCo2" type="number" required>
+  Campus-wide average CO₂ concentration in ppm.
+</ResponseField>
+
+<RequestExample>
+
+```bash cURL
+curl --request GET \
+  --url https://your-api-host/v1/management/habitability \
+  --header 'Authorization: Bearer <token>'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{
+  "averageTemp": 22.4,
+  "averageHumidity": 58.3,
+  "averageCo2": 612.7
+}
+```
+
+```json 401
+{
+  "statusCode": 401,
+  "message": "Unauthorized"
+}
+```
+
+```json 403
+{
+  "statusCode": 403,
+  "message": "Forbidden"
+}
+```
+
+</ResponseExample>
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `401 Unauthorized` | The JWT is missing or invalid. |
+| `403 Forbidden` | The authenticated user's role does not have access to this endpoint. |

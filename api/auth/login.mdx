@@ -1,0 +1,100 @@
+---
+title: 'Login'
+description: 'Authenticate a user and receive a JWT access token.'
+---
+
+## POST /v1/auth/login
+
+Authenticates a user with email and password and returns a JWT access token along with the user's profile details.
+
+<Note>This is a public endpoint. No authentication is required.</Note>
+
+## Request body
+
+<ParamField body="email" type="string" required>
+  The user's registered email address.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The user's password.
+</ParamField>
+
+## Response
+
+A `200 OK` response returns a JWT token and the authenticated user's profile information.
+
+<ResponseField name="jwt" type="string" required>
+  JWT access token. Include this in the `Authorization` header for protected endpoints.
+</ResponseField>
+
+<ResponseField name="email" type="string" required>
+  The authenticated user's email address.
+</ResponseField>
+
+<ResponseField name="role" type="string" required>
+  The user's role. One of: `DIRECTIVO`, `SENSOR`, `TECNICO`, `SERVICIOS_GENERALES`.
+</ResponseField>
+
+<ResponseField name="firstName" type="string" required>
+  The user's first name.
+</ResponseField>
+
+<ResponseField name="lastName" type="string" required>
+  The user's last name.
+</ResponseField>
+
+<ResponseField name="profileImageUrl" type="string" required>
+  URL of the user's profile image.
+</ResponseField>
+
+## Example
+
+<RequestExample>
+
+```bash cURL
+curl --request POST \
+  --url https://your-api-host/v1/auth/login \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "email": "user@campus.edu",
+    "password": "S3cur3P@ss!"
+  }'
+```
+
+</RequestExample>
+
+<ResponseExample>
+
+```json 200
+{
+  "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsImVtYWlsIjoidXNlckBjYW1wdXMuZWR1Iiwicm9sZSI6Ik1BTkFHRVIiLCJpYXQiOjE3MTIwMDAwMDAsImV4cCI6MTcxMjA4NjQwMH0.example",
+  "email": "user@campus.edu",
+  "role": "TECNICO",
+  "firstName": "Maria",
+  "lastName": "Lopez",
+  "profileImageUrl": null
+}
+```
+
+```json 401
+{
+  "statusCode": 401,
+  "message": "Unauthorized"
+}
+```
+
+</ResponseExample>
+
+## Error responses
+
+| Status | Description |
+|--------|-------------|
+| `401 Unauthorized` | The email or password is incorrect. |
+
+## Using the JWT token
+
+After a successful login, pass the returned `jwt` value as a Bearer token in subsequent requests to protected endpoints:
+
+```bash
+Authorization: Bearer <jwt>
+```

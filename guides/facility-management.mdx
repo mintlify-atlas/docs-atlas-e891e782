@@ -1,0 +1,90 @@
+---
+title: "Facility management dashboard"
+description: "How to use the SERVICIOS_GENERALES dashboard — habitability KPIs, zone comfort status, and preventive maintenance tasks."
+keywords: ["facility management", "SERVICIOS_GENERALES", "habitability", "KPIs", "zones", "maintenance", "comfort"]
+---
+
+The facility management dashboard is available to users with the **SERVICIOS\_GENERALES** role. It focuses on campus habitability and building maintenance — giving you a quick view of environmental comfort across all zones and the tasks that need attention.
+
+## Dashboard overview
+
+The dashboard is divided into three sections:
+
+1. **Habitability KPIs** — campus-wide environmental averages at the top of the screen
+2. **Zone comfort** — a list of monitored zones with their current comfort status
+3. **Preventive maintenance tasks** — a list of outstanding maintenance work items
+
+The dashboard refreshes automatically every **30 seconds**. You can also pull down to refresh manually at any time.
+
+## Habitability KPIs
+
+The KPI cards at the top of the screen show aggregated environmental data for the whole campus:
+
+| KPI | Unit | What it means |
+|-----|------|---------------|
+| Average temperature | °C | Mean temperature calculated from all active sensors across campus |
+| Average CO₂ | ppm | Mean CO₂ concentration calculated from all active air quality sensors |
+
+These values come from all online sensors and update on each refresh cycle.
+
+<Note>
+  An average humidity KPI is planned but not yet available in this dashboard. Check individual zone rows for humidity readings at the zone level.
+</Note>
+
+## Zone comfort
+
+The zone comfort section lists every monitored zone on campus. Each row shows:
+
+| Field | Description |
+|-------|-------------|
+| Zone name | The name or identifier of the campus area (e.g. classroom block, laboratory, office wing) |
+| Status | Comfort classification for the zone (see below) |
+| Temperature | Current average temperature in the zone, in °C |
+| Humidity | Current average relative humidity in the zone, in % |
+
+### Understanding zone status
+
+| Status | Meaning |
+|--------|---------|
+| **OPTIMO** | Environmental conditions in the zone are within comfortable ranges for temperature and humidity |
+
+<Note>
+  Additional status values (such as warning or critical comfort states) may appear as the platform expands. Contact your administrator if you see a status label you do not recognise.
+</Note>
+
+## Preventive maintenance tasks
+
+The maintenance section lists all open preventive maintenance tasks assigned to campus facilities. Each task shows:
+
+| Field | Description |
+|-------|-------------|
+| Title | A short description of the maintenance work to be done |
+| Location | The zone, room, or equipment the task relates to |
+| Days remaining | Number of days until the task is due |
+| Priority | Urgency level of the task |
+
+### Priority levels
+
+| Priority | Meaning |
+|----------|---------|
+| **CRITICAL** | Must be addressed immediately — escalate if overdue |
+| **MEDIUM** | Should be completed within the scheduled window |
+| **LOW** | Routine maintenance with a flexible deadline |
+
+### Urgency indicators
+
+When a task has **fewer than 3 days remaining**, the days remaining value is displayed in **red** to draw your attention to it. Tasks with 3 or more days remaining display the value in the default colour.
+
+<Tip>
+  Review the task list at the start of each shift and prioritise any items with red day counts or CRITICAL priority. These are most at risk of becoming overdue.
+</Tip>
+
+## Auto-refresh behaviour
+
+The dashboard polls the server every **30 seconds** to keep all three sections up to date:
+
+- Habitability KPIs refresh from `GET /v1/management/habitability`
+- Zone comfort data refreshes from `GET /v1/management/zones`
+- Maintenance tasks refresh from `GET /v1/management/tasks`
+
+If you need the latest data immediately — for example, after completing a maintenance task — pull down anywhere on the screen to trigger an instant refresh.

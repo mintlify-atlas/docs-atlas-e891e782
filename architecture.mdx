@@ -1,0 +1,224 @@
+---
+title: "Architecture"
+description: "A technical overview of the Green Campus system: IoT nodes, the NestJS API, authentication flow, mobile Clean Architecture, and Docker deployment."
+keywords: ["architecture", "nestjs", "flutter", "clean architecture", "jwt", "docker", "iot"]
+---
+
+Green Campus is a three-tier system. IoT sensor nodes push readings to a NestJS REST API, which stores data in PostgreSQL and exposes it to web and mobile clients. Role-based access control determines what each user can see and do.
+
+## High-level overview
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         Green Campus                            │
+│                                                                 │
+│  ┌──────────────┐      ┌──────────────────┐     ┌───────────┐  │
+│  │  IoT Nodes   │─────▶│   NestJS API     │────▶│ Web App   │  │
+│  │              │      │   /v1 (REST)     │     │ (Angular) │  │
+│  │ Temperature  │      │                  │     └───────────┘  │
+│  │ Humidity     │      │  ┌────────────┐  │                    │
+│  │ CO₂          │      │  │ PostgreSQL  │  │     ┌───────────┐  │
+│  │ Energy       │      │  │ (Docker)   │  │────▶│ Mobile    │  │
+│  └──────────────┘      │  └────────────┘  │     │ (Flutter) │  │
+│                        └──────────────────┘     └───────────┘  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+All API routes are prefixed with `/v1`. Clients authenticate with a JWT and include it as a Bearer token on every subsequent request.
+
+## Backend structure
+
+The backend is a NestJS application organized into feature modules, shared providers, and middleware.
+
+### Feature modules
+
+<CardGroup cols={2}>
+  <Card title="auth" icon="lock">
+    Handles login, OTP-based password recovery (`forgot-password`, `reset-password`), and user registration. Issues JWTs on successful login.
+  </Card>
+  <Card title="technical/node" icon="microchip">
+    CRUD operations for IoT nodes. Supports creating, reading, updating, and deleting nodes. Restricted by role: ADMIN and MANAGER can write; all authenticated users can read.
+  </Card>
+  <Card title="technical/reading" icon="chart-line">
+    Stores and retrieves sensor readings. Provides paginated readings per node, monthly aggregates, annual aggregates, and time-on statistics per sensor type.
+  </Card>
+  <Card title="user/notification" icon="bell">
+    Per-user notification management. Supports paginated listing, creation, marking as read, and deletion.
+  </Card>
+  <Card title="user/userData" icon="user">
+    Profile management. Allows authenticated users to update their first name, last name, and password via `PATCH /v1/user/profile`.
+  </Card>
+</CardGroup>
+
+### Shared providers
+
+| Provider | Purpose |
+|----------|---------|
+| **Database** | TypeORM connection to PostgreSQL. Configuration is injected from environment variables. |
+| **Hashing** | bcrypt wrapper used to hash passwords before storage and compare on login. |
+| **Mail** | Nodemailer integration for sending OTP codes and system notifications. |
+
+### Middleware
+
+A **logger interceptor** wraps every incoming request, recording the HTTP method, route, response status, and duration. Useful for debugging and observability.
+
+## Authentication flow
+
+Green Campus uses two complementary authentication strategies managed by a combined auth guard:
+
+<Steps>
+  <Step title="JWT strategy">
+    Standard stateless authentication. The client sends `Authorization: Bearer <jwt>` on every request. The guard validates the token signature against `JWT_SECRET` and extracts the user's email and role from the payload.
+  </Step>
+  <Step title="Bearer token strategy">
+    Used for machine-to-machine operations. The `TOKEN` environment variable acts as an admin registration token, and `SENSOR_TOKEN` authorizes IoT devices to POST readings. These tokens bypass user-level JWT validation.
+  </Step>
+  <Step title="Combined auth guard">
+    A custom NestJS guard tries the JWT strategy first. If that fails, it falls back to the Bearer token strategy. This allows the same guard decorator to protect endpoints that need to accept both human users and sensor devices.
+  </Step>
+  <Step title="Role guard">
+    After authentication succeeds, a role guard checks whether the authenticated identity has one of the roles declared in the route's `@Roles()` decorator. Requests that fail the role check receive a `403 Forbidden` response.
+  </Step>
+</Steps>
+
+### Login sequence
+
+```
+Client                    API                      Database
+  │                        │                           │
+  │─── POST /v1/auth/login ──▶                         │
+  │    { email, password } │                           │
+  │                        │─── SELECT user WHERE ────▶│
+  │                        │    email = ?              │
+  │                        │◀── user record ───────────│
+  │                        │                           │
+  │                        │  bcrypt.compare(password) │
+  │                        │  jwt.sign({ email, role })│
+  │                        │                           │
+  │◀── 200 { jwt, email, ──│                           │
+  │    role, firstName,    │                           │
+  │    lastName }          │                           │
+```
+
+## Mobile architecture
+
+The Flutter app follows Clean Architecture divided into five layers. Dependencies point inward — outer layers depend on inner layers, never the reverse.
+
+```
+┌──────────────────────────────────────────┐
+│           pages / widgets                │  ← UI: renders state, handles gestures
+├──────────────────────────────────────────┤
+│                logic                     │  ← State management (ChangeNotifier)
+├──────────────────────────────────────────┤
+│               domain                     │  ← Entities, repository interfaces, use cases
+├──────────────────────────────────────────┤
+│                data                      │  ← Repository implementations, API clients
+├──────────────────────────────────────────┤
+│                core                      │  ← Constants, error handling, shared utilities
+└──────────────────────────────────────────┘
+```
+
+<AccordionGroup>
+  <Accordion title="core">
+    Foundation layer. Defines API base URLs, shared error types, and utilities used across all other layers. Has no dependencies on feature code.
+  </Accordion>
+  <Accordion title="data">
+    Implements repository interfaces defined in the domain layer. Contains HTTP clients that call the Green Campus API and DTOs that map JSON responses to domain entities. Stores JWTs securely using `flutter_secure_storage`.
+  </Accordion>
+  <Accordion title="domain">
+    Pure Dart. Defines entities (Node, Reading, User, Notification), abstract repository interfaces, and use cases. Contains no Flutter imports and no knowledge of HTTP or UI.
+  </Accordion>
+  <Accordion title="logic">
+    ChangeNotifier classes that hold UI state. Call use cases from the domain layer, update state, and notify listeners. Consumed by the pages layer via `ListenableBuilder`.
+  </Accordion>
+  <Accordion title="pages / widgets">
+    Flutter widgets that build the UI from state exposed by logic classes. Pages correspond to full screens; widgets are reusable UI components. Navigation is role-aware: after login, the app routes each user to the dashboard that matches their role.
+  </Accordion>
+</AccordionGroup>
+
+## Role-based access
+
+Roles are stored on the user record and included in the JWT payload. The API enforces them server-side; clients use them to determine which screens to display.
+
+| Role constant | Display label | Capabilities |
+|---------------|--------------|-------------|
+| `ADMIN` | DIRECTIVO | Register users, full CRUD on nodes, read all readings, manage notifications |
+| `MANAGER` | TECNICO | Read and write IoT nodes, read all readings |
+| `VIEWER` | SERVICIOS\_GENERALES | Facility management dashboard (habitability KPIs, maintenance tasks) |
+| `SENSOR` | — | POST readings only; not a human-facing role |
+
+The `RoleLabels` mapping in the codebase translates internal role constants to the Spanish display names shown in the UI.
+
+## Docker setup
+
+The Docker Compose stack runs three services:
+
+```yaml
+services:
+  api:      # NestJS application (PORT=3000)
+  db:       # PostgreSQL database
+  pgadmin:  # pgAdmin web UI (port 5050)
+```
+
+The API service depends on `db` and waits for it to be healthy before starting. The database and pgAdmin use credentials from the `POSTGRES_*` and `PGADMIN_*` environment variables. All three services share an internal Docker network; the API connects to the database using `DB_HOST=db` (the service name).
+
+<Tip>
+  Access pgAdmin at `http://localhost:5050` using `PGADMIN_DEFAULT_EMAIL` and `PGADMIN_DEFAULT_PASSWORD` from your `.env` file to inspect and query the database directly.
+</Tip>
+
+## Data flow
+
+End-to-end flow from a sensor reading to a client dashboard:
+
+<Steps>
+  <Step title="IoT sensor publishes a reading">
+    A physical sensor node (or a SENSOR account) sends a POST request:
+
+    ```bash
+    POST /v1/readings
+    Authorization: Bearer <SENSOR_TOKEN>
+    Content-Type: application/json
+
+    {
+      "nodeIdentifier": "node-b3-co2",
+      "type": "CO2",
+      "value": 842,
+      "unit": "ppm"
+    }
+    ```
+  </Step>
+  <Step title="API validates and stores">
+    The Bearer token strategy authenticates the request. The `technical/reading` module validates the payload, associates the reading with the node record, and persists it to PostgreSQL.
+  </Step>
+  <Step title="Client requests data">
+    A MANAGER user opens the node detail screen. The mobile app fetches paginated readings:
+
+    ```
+    GET /v1/technical/nodes/node-b3-co2/readings
+    Authorization: Bearer <user-jwt>
+    ```
+  </Step>
+  <Step title="API returns readings">
+    The JWT strategy authenticates the user and the role guard confirms the `MANAGER` role. The API queries PostgreSQL and returns a paginated array of reading objects.
+  </Step>
+  <Step title="Dashboard renders">
+    The data layer maps the response to domain entities. The logic layer updates its ChangeNotifier state. `ListenableBuilder` rebuilds the chart widget with the new readings.
+  </Step>
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get the backend running and make your first API call.
+  </Card>
+  <Card title="Deployment" icon="server" href="/deployment/backend">
+    Deploy the backend, web app, and mobile app to production.
+  </Card>
+  <Card title="Authentication guide" icon="shield" href="/guides/authentication">
+    Learn how login, registration, and password recovery work end to end.
+  </Card>
+  <Card title="API reference" icon="code" href="/api/auth/login">
+    Full reference for every REST endpoint.
+  </Card>
+</CardGroup>

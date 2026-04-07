@@ -1,0 +1,91 @@
+---
+title: "Profile"
+description: "How to view and update your Green Campus profile — name, password, and account details."
+keywords: ["profile", "edit profile", "password", "avatar", "role", "account settings"]
+---
+
+Your profile page shows your account information and lets you update your name and password. You can access it from the app header or the navigation drawer.
+
+## Accessing your profile
+
+<Steps>
+  <Step title="Open the profile page">
+    Tap your **avatar** in the top-right corner of the app header, or open the side drawer and tap your name or profile picture. The app navigates to `/profile`.
+  </Step>
+</Steps>
+
+## What the profile page shows
+
+The profile page displays:
+
+- Your **profile photo** (avatar) at the top
+- Your **full name** and **role badge** below the avatar
+- An information card with the following fields:
+
+| Field | Description |
+|-------|-------------|
+| Name | Your first name |
+| Surname | Your last name |
+| Email | The email address linked to your account |
+| Password | Always shown as `••••••••` — your actual password is never displayed |
+| Role | Your assigned platform role (see below) |
+
+## Your role badge
+
+Your role badge appears on the profile page and identifies your level of access within Green Campus:
+
+| Role badge | Access |
+|------------|--------|
+| TECNICO | Technical IoT dashboard, device inventory, sensor detail, device search |
+| SERVICIOS\_GENERALES | Facility management dashboard, habitability KPIs, maintenance tasks |
+| DIRECTIVO | Executive dashboard (coming soon) |
+| ADMIN | Full platform access |
+
+<Note>
+  Your role is assigned by an administrator when your account is created. You cannot change it yourself. Contact your administrator if your role badge is incorrect.
+</Note>
+
+## Editing your name
+
+<Steps>
+  <Step title="Open the edit profile page">
+    On the profile page, tap **Editar perfil** (Edit profile). The app navigates to `/edit-profile`.
+  </Step>
+  <Step title="Update your name">
+    Edit the **Nombre** (first name) and/or **Apellido** (last name) fields with your updated information.
+  </Step>
+  <Step title="Save your changes">
+    Tap **Guardar** (Save). The app sends your changes to the server and returns you to the profile page, where you will see the updated name.
+  </Step>
+</Steps>
+
+## Changing your password
+
+You can update your password from the edit profile page. Changing your password is optional when saving profile changes — if you leave the password field blank, your current password is kept.
+
+<Steps>
+  <Step title="Open the edit profile page">
+    Tap **Editar perfil** on the profile page.
+  </Step>
+  <Step title="Enter a new password">
+    Type your new password in the **Nueva contraseña** (New password) field. Leave this field blank if you only want to update your name without changing your password.
+  </Step>
+  <Step title="Save your changes">
+    Tap **Guardar**. If you entered a new password, it replaces your current one immediately. Future logins will require the new password.
+  </Step>
+</Steps>
+
+Your new password must meet the following requirements:
+
+- At least **8 characters** long
+- Contains at least one **uppercase letter** (A–Z)
+- Contains at least one **digit** (0–9)
+- Contains at least one **special character** from the set: `!`, `@`, `#`, `$`, `%`, `^`, `&`, `*`
+
+## Profile photo
+
+The profile page displays an avatar widget that allows you to select or change your profile photo.
+
+<Note>
+  Photo upload is available in the UI but is not yet fully connected to the backend. Uploading a photo will not update your avatar until this feature is completed. Check with your administrator for the latest status.
+</Note>
